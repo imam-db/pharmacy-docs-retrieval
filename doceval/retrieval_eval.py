@@ -2,7 +2,8 @@
 
 uv run python -m doceval.retrieval_eval [--index data/index.duckdb] [--details] [--pool]
 
-Only the dev split can be run here. The held-out split is run once, at the end (spec §11, phase 6).
+The dev split is the default. The held-out split is run once, at the end (spec §11, phase 6), with
+`--split test --held-out`; the run is recorded in doceval/heldout_ledger.json and refused a second time.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from doceval.heldout import LEDGER, HeldOutError, check_request, claim
 from doceval.questions import (
     NOT_IN_DOCUMENTS,
     QUESTIONS_PATH,
@@ -96,10 +98,15 @@ def main(
     parser.add_argument("--details", action="store_true", help="the first gold rank of every question")
     parser.add_argument("--pool", action="store_true", help="top chunks that are not gold, to be read")
     parser.add_argument("--no-dense", action="store_true", help="BM25 only; needs no model")
+    parser.add_argument("--split", choices=("dev", "test"), default="dev")
+    parser.add_argument("--held-out", action="store_true", help="confirm the single held-out run")
+    parser.add_argument("--ledger", type=Path, default=LEDGER, help="where held-out runs are recorded")
     args = parser.parse_args(argv)
 
     try:
-        questions = [q for q in load_questions("dev", args.questions) if q.category != NOT_IN_DOCUMENTS]
+        # --pool lists chunks to add to the gold: that is tuning, and the held-out gold is not tuned.
+        check_request(args.split, args.held_out, partial=False, peeking="--pool" if args.pool else "")
+        questions = [q for q in load_questions(args.split, args.questions) if q.category != NOT_IN_DOCUMENTS]
         if embedders is None:
             if args.no_dense:
                 embedders = (None, None)
@@ -112,12 +119,14 @@ def main(
                 )
         ways = variants(args.index, *embedders)
         check_gold(gold_ids(args.questions), set(Searcher(args.index).by_id))
+        if args.held_out:
+            claim("retrieval", args.ledger, methods=", ".join(ways))
         judged = {name: run(questions, rank) for name, rank in ways.items()}
-    except (QuestionError, SearchError) as exc:
+    except (QuestionError, SearchError, HeldOutError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print(f"{len(questions)} dev questions with gold chunks, index {args.index}\n")
+    print(f"{len(questions)} {args.split} questions with gold chunks, index {args.index}\n")
     print(table({name: summarise(rows) for name, rows in judged.items()}))
     if args.details:
         print("\n" + details(questions, judged))

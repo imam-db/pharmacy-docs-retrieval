@@ -4,6 +4,7 @@ Notable changes to this repository. Newest first.
 
 | Date | PR / Commit | Change | Spec / ADR |
 | --- | --- | --- | --- |
+| 2026-12-22 | – | Phase 6, code only: variant H (the agent of project 1 with names and types plus a `search_docs` tool), `python -m doceval.agent_eval` for H, D and F on the agent's dev questions only, and the held-out mode `--split test --held-out` of the retrieval and answer commands, once per name, recorded in a ledger. No model was called. 105 tests | [spec §8](docs/specs/docs-retrieval-mcp.md), [ADR 0005](docs/adr/0005-the-held-out-split-is-run-once-and-recorded.md) |
 | 2026-12-22 | – | Phase 5 done: every tool of the MCP server was called from Claude Code (seven calls, all as expected). Noted: the server is still connecting for about 5 seconds at the start of a session. Documents only | [spec §9](docs/specs/docs-retrieval-mcp.md) |
 | 2026-12-22 | – | Added `.mcp.json`, so Claude Code offers the `pharmacy-docs` server when a session is opened in this folder. Checked: the command in the file starts the server and lists the five tools. Not yet checked from Claude Code itself | [spec §9](docs/specs/docs-retrieval-mcp.md) |
 | 2026-12-22 | – | Phase 5: an MCP server over stdio (`python -m docs_mcp`) with `search_docs`, `read_chunk` and the agent's `list_tables`, `describe_table`, `run_sql` behind its own guard. Added: the `mcp` SDK 2.4.0 as a dependency. 94 tests, one of them over real stdio. Not yet connected from a client written elsewhere | [spec §9](docs/specs/docs-retrieval-mcp.md) |

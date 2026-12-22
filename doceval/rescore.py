@@ -27,7 +27,7 @@ def rescore_records(records: list[dict], questions: dict, every_id: list[str] | 
     for record in records:
         question = questions.get(record["question_id"])
         if question is None:
-            raise QuestionError(f"{record['question_id']} is not a dev question")
+            raise QuestionError(f"{record['question_id']} is not in the question file")
         if record["scored"].get("error"):
             scored.append(failed(question, record["scored"]["error"]))
             continue
@@ -93,7 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        questions = {q.id: q for q in load_questions("dev", args.questions)}
+        # Scoring a saved answer again runs no search and no model, so both splits may be read.
+        questions = {q.id: q for split in ("dev", "test") for q in load_questions(split, args.questions)}
         rows, changed = [], []
         for path in args.files:
             data = json.loads(path.read_text(encoding="utf-8"))

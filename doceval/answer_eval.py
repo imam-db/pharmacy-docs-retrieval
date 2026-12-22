@@ -1,10 +1,12 @@
-"""Answer the dev questions with one variant and score the answers (spec §6, §7).
+"""Answer the questions of one split with one variant and score the answers (spec §6, §7).
 
     uv run python -m doceval.answer_eval --variant R3 --dry-run        # no model: sizes only
     uv run --env-file .env python -m doceval.answer_eval --variant R3  # calls the model: costs money
 
 Variants: R0 no documents, R1 BM25, R2 embeddings, R3 hybrid, R4 the whole corpus in the prompt.
-Only the dev split can be run here. `--max-tokens` and `--max-cost` stop the run.
+The dev split is the default. The held-out split is run once per variant, whole, with
+`--split test --held-out`; the run is recorded in doceval/heldout_ledger.json and refused a second
+time. `--max-tokens` and `--max-cost` stop the run.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from agent.usage import Prices, Usage
 from answer.prompt import build_messages
 from answer.respond import Answer, answer_question
 from doceval.answer_metrics import AnswerSummary, Scored, failed, score, summarise
+from doceval.heldout import LEDGER, HeldOutError, check_request, claim
 from doceval.questions import QUESTIONS_PATH, DocQuestion, QuestionError, load_questions
 from retrieval.chunker import Chunk
 from retrieval.embed import Embedder
@@ -56,7 +59,7 @@ def retriever(variant: str, searcher: Searcher, k: int) -> Retrieve:
 class Record:
     run: int
     question_id: str
-    question: str  # dev questions only are ever run here
+    question: str
     sent: tuple[str, ...]  # ids of the excerpts in the prompt; empty for R4 (all of them) and R0
     answer: str
     cited: tuple[str, ...]
@@ -157,7 +160,7 @@ def render_report(meta: dict[str, object], outcome: Outcome, summary: AnswerSumm
     calls = len(records) or 1
     costs = [r.cost for r in records if r.cost is not None]
     lines = [
-        f"# Answers: variant {meta['variant']} on dev",
+        f"# Answers: variant {meta['variant']} on {meta['split']}",
         "",
         " · ".join(f"{key}: {value}" for key, value in meta.items()),
         "",
@@ -215,6 +218,9 @@ def main(
     parser.add_argument("--variant", required=True, choices=sorted(VARIANTS))
     parser.add_argument("-k", type=int, default=DEFAULT_K, help="how many excerpts R1 to R3 send")
     parser.add_argument("--runs", type=int, default=DEFAULT_RUNS)
+    parser.add_argument("--split", choices=("dev", "test"), default="dev")
+    parser.add_argument("--held-out", action="store_true", help="confirm the single held-out run")
+    parser.add_argument("--ledger", type=Path, default=LEDGER, help="where held-out runs are recorded")
     parser.add_argument("--ids", nargs="+", help="run only these dev question ids")
     parser.add_argument("--limit", type=int, help="run only the first N selected questions")
     parser.add_argument(
@@ -231,13 +237,19 @@ def main(
     env = dict(os.environ) if env is None else env
 
     try:
-        questions = load_questions("dev", args.questions)
+        check_request(
+            args.split,
+            args.held_out,
+            partial=bool(args.ids or args.limit),
+            peeking="--dry-run" if args.dry_run else "",
+        )
+        questions = load_questions(args.split, args.questions)
         if args.ids:
             questions = [q for q in questions if q.id in set(args.ids)]
         if args.limit:
             questions = questions[: args.limit]
         if not questions:
-            raise QuestionError("no dev question matches")
+            raise QuestionError(f"no {args.split} question matches")
         if VARIANTS[args.variant] in ("dense", "hybrid") and embedder is None:
             from retrieval.embed import FastEmbedEmbedder
 
@@ -262,7 +274,10 @@ def main(
             prices = None
         if args.max_cost is not None and prices is None:
             raise QuestionError("--max-cost needs LLM_PRICE_INPUT and LLM_PRICE_OUTPUT in the environment")
-    except (QuestionError, SearchError, LLMError) as exc:
+        if args.held_out:
+            # Claimed last, when nothing but the model can still fail, and before the first question.
+            claim(f"answers {args.variant}", args.ledger, model=client.model, runs=args.runs, k=args.k)
+    except (QuestionError, SearchError, LLMError, HeldOutError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
@@ -286,6 +301,7 @@ def main(
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     meta = {
         "variant": args.variant,
+        "split": args.split,
         "model": client.model,
         "k": args.k if VARIANTS[args.variant] in ("bm25", "dense", "hybrid") else "–",
         "runs": args.runs,
@@ -297,7 +313,7 @@ def main(
     }
     report = render_report(meta, outcome, summary)
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    base = args.out_dir / f"answers-{args.variant}-dev-{stamp}"
+    base = args.out_dir / f"answers-{args.variant}-{args.split}-{stamp}"
     base.with_suffix(".md").write_text(report, encoding="utf-8", newline="\n")
     payload = {"meta": meta, "summary": asdict(summary), "records": [asdict(r) for r in outcome.records]}
     base.with_suffix(".json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

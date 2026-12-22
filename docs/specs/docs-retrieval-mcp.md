@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is prepared: variant H and the held-out commands are written and tested with scripted models; no model has been called for them** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -254,6 +254,28 @@ Project 1's best variant put the documentation of all 12 tables in the prompt. O
 
 Expected, and to be reported either way: H lands between F and D and saves few tokens, because the schema is small. The value of the experiment is the measured answer to "at what size would this change", not a win.
 
+### As built (phase 6, before any model run)
+
+- `doceval/agent_h.py`: `DocsToolBox` is a subclass of the agent's `ToolBox` that adds one tool, `search_docs` (hybrid search, 3 excerpts by default, 5 at most). Everything else, the guard included, is inherited. The prompt is the agent's own for names and types only, plus a paragraph that says the documentation is not in the prompt and when to search.
+- **H is F plus retrieval.** The card is stripped as in the agent's variant F and the hand-written domain notes are left out.
+- **A difference from the plan above: the search covers the warehouse's documents only.** The plan said "the dbt descriptions and the domain notes". The domain notes are a text in the agent repository, not a document of the warehouse, and the index holds the warehouse only (§3). So H tests whether the warehouse's own documents can stand in for the notes. One note has no counterpart there: that "today" is the last day with data. A question that depends on it is expected to fail in H as it does in F.
+- `python -m doceval.agent_eval --variant H|D|F`: the agent's hard set by default, dev split only, three runs, token and cost caps, traces and a report in `runs/`. D and F go through the agent's own `evals.run.run_eval`, so they are the variants project 1 measured. Every path into a run passes `only_dev`, which refuses a question of another split; a held-out id selects nothing.
+- Held-out commands for this repository's own questions: `--split test --held-out` on `doceval.retrieval_eval` and `doceval.answer_eval`, once per name, whole, recorded in `doceval/heldout_ledger.json` ([ADR 0005](../adr/0005-the-held-out-split-is-run-once-and-recorded.md)).
+
+**Sizes, from the dry run and from project 1's saved dev runs** (hard set, 14 dev questions, same model):
+
+| Variant | System prompt | Tools | Earlier dev result | Tokens per question | Tool calls |
+| --- | --- | --- | --- | --- | --- |
+| D, everything in the prompt | about 3,000 tokens | 3 | 42 of 42 | about 17,700 | 3.6 |
+| F, names and types | about 1,100 tokens | 4 | 36 of 42 | about 17,300 | 6.1 |
+| H, names and types plus search | about 1,300 tokens | 5 | not run | – | – |
+
+The prompt D carries is 1,700 tokens larger than H's, out of about 17,500 a question costs, because every turn sends the whole conversation again. So H cannot save much; what it can show is whether search recovers the six answers F loses. Each search adds up to about 1,400 tokens to every later turn of that question, so H may well cost more than D.
+
+**A check without a model**: five rules the agent needs were searched for in the real index. Four bring the dbt description or the model that states the rule into the top three (voided sales, the -1 date key, the stock snapshot, the central warehouse). The fifth, which month "last month" is, brings nothing useful, as expected.
+
+Not done: no model has run H, and nothing was run on a held-out question.
+
 ## 9. MCP server
 
 A server over **stdio**, started by the client as a local process. No network transport in the first version, so nothing new is exposed to the internet and the live demo is unchanged.
@@ -333,7 +355,7 @@ What this does not show: one client, one machine, Windows. No other client (Clau
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client. **Done**: called from Claude Code (§9, as built) |
-| 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |
+| 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits. **Code written and tested with scripted models; no run made yet** (§8, as built) |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |
 
 Each phase updates `CHANGELOG.md` and the roadmap.

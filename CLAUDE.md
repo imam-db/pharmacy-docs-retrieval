@@ -11,6 +11,8 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 - `uv run python -m doceval.answer_eval --variant R0|R1|R2|R3|R4 --dry-run` — the size of the prompts, no model call. Without `--dry-run` and with `uv run --env-file .env` it **calls the model and costs money**: ask the owner first, every time, and say which variant and what cap. R4 sends the whole corpus on every question and needs an explicit `--max-tokens`
 - `uv run python -m doceval.rescore runs/answers-*.json` — score saved runs again with the current rules and print one table; no model call. After any change to `answer/respond.py` or the metrics, use this, do not pay for the runs again
 - `uv run python -m docs_mcp --check` — what the MCP server would serve; without `--check` it speaks the protocol on stdout and waits for a client
+- `uv run python -m doceval.agent_eval --variant H|D|F --dry-run` — the agent of project 1 as variant H (plus `search_docs`), D or F on its dev questions; `--dry-run` prints prompt sizes. Without it, it **calls the model and costs money**: ask first
+- `--split test --held-out` on `doceval.retrieval_eval` and `doceval.answer_eval` is the single held-out run (ADR 0005). **Never run it without the owner saying so for that exact variant**, never to try something, and never pass another `--ledger` outside tests
 - `uv run pytest` — unit tests; they build small git repositories in a temporary directory and need only `git`; the embedding model is replaced by `tests/fakes.py` and never loaded
 - `uv run ruff check .` and `uv run ruff format .`
 
@@ -29,6 +31,8 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 - `docs_mcp/server.py` — the MCP server and its five tools; `docs_mcp/__main__.py` — starts it over stdio. Never print to stdout there: stdout is the protocol. The SQL tools are the agent's `ToolBox`; do not copy the guard or add a query path beside it
 - The MCP SDK is version 2 (`MCPServer`, `Client`); version 1 names such as `FastMCP` do not exist. Read the installed package, not memory
 - `.mcp.json` — registers the server for Claude Code sessions opened in this folder; it starts with `uv run python -m docs_mcp` from the repository root
+- `doceval/agent_h.py` — variant H: a subclass of the agent's `ToolBox` with one more tool; `doceval/agent_eval.py` — its runner, dev only (`only_dev` refuses anything else; the agent's held-out questions are never run here)
+- `doceval/heldout.py` and `doceval/heldout_ledger.json` — which held-out runs were made; an entry is never removed or edited
 - `data/` — the built index; `models/` — the downloaded embedding model; both git-ignored, rebuilt or re-downloaded, never edited
 - `tests/` — pytest
 

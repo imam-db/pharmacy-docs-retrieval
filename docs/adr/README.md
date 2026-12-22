@@ -1,0 +1,8 @@
+# Architecture Decision Records
+
+Notes on **why** big decisions were made. An accepted ADR is not edited; if a decision changes, write a new ADR and mark the old one "Superseded by NNNN". Template: [template.md](template.md).
+
+| No. | Title | Status | Date |
+| --- | --- | --- | --- |
+| [0001](0001-a-separate-repository.md) | A separate repository, next to the warehouse and the agent | Accepted | 2026-12-22 |
+| [0002](0002-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-22 |

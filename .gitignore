@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# DuckDB files and the built index (rebuilt by a script, never committed)
+*.duckdb
+*.duckdb.wal
+data/
+
+# Downloaded embedding models
+models/

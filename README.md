@@ -34,7 +34,7 @@ What that says:
 
 - **The model knows nothing of this project without the documents**, and says so: it declined instead of guessing in 98% of the calls.
 - **Every wrong answer with retrieval is a retrieval miss.** When the right excerpt was among the five, the answer was right. When it was not, the model said the excerpts do not cover it, or answered the half it had. It did not make an answer up, on either split. So the number to improve is recall, not the answering.
-- **Merging the two searches ranks better and did not answer better.** Hybrid puts the right chunk first more often (recall@1 0.67 against 0.50), but with five excerpts all three methods end at 15 of 18. They miss different questions.
+- **Merging the two searches ranks better and did not answer better.** Hybrid puts the right chunk first more often (recall@1 0.67 against 0.50), but with five excerpts all three methods end at 15 of 18. BM25 misses one question the other two answer, and answers one they miss; embeddings and hybrid miss the same three.
 - **Sending everything beat retrieval**, at 40 times the input. The corpus is about 64,000 tokens, small enough to fit, and then nothing can be missed. Retrieval here buys cost and room to grow, not accuracy. That is a finding about a corpus of this size.
 - **The development numbers were too good**: hybrid fell from 100% to 83% on questions it had not been shaped on. This is why half the questions were held out.
 - **Questions with no answer were declined** in 28 of 30 held-out calls with retrieval. One of the two is a real miss; the other is the scoring rule being stricter than a reader.

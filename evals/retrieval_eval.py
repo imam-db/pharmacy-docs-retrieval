@@ -12,7 +12,14 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from evals.questions import NOT_IN_DOCUMENTS, QUESTIONS_PATH, DocQuestion, QuestionError, load_questions
+from evals.questions import (
+    NOT_IN_DOCUMENTS,
+    QUESTIONS_PATH,
+    DocQuestion,
+    QuestionError,
+    gold_ids,
+    load_questions,
+)
 from retrieval.embed import BGE_QUERY_PREFIX, Embedder
 from retrieval.index import DEFAULT_INDEX
 from retrieval.metrics import DEPTH, KS, Judged, Summary, first_gold_rank, summarise
@@ -34,9 +41,9 @@ def variants(index: Path, plain: Embedder | None, prefixed: Embedder | None) -> 
     return ways
 
 
-def check_gold(questions: Sequence[DocQuestion], known: set[str]) -> None:
+def check_gold(wanted: set[str], known: set[str]) -> None:
     """A gold id that is not in the index would silently count as never found."""
-    missing = sorted({c for q in questions for group in q.gold for c in group} - known)
+    missing = sorted(wanted - known)
     if missing:
         raise QuestionError("gold chunks that are not in this index: " + ", ".join(missing))
 
@@ -99,9 +106,12 @@ def main(
             else:
                 from retrieval.embed import FastEmbedEmbedder
 
-                embedders = (FastEmbedEmbedder(), FastEmbedEmbedder(query_prefix=BGE_QUERY_PREFIX))
+                embedders = (
+                    FastEmbedEmbedder(query_prefix=""),
+                    FastEmbedEmbedder(query_prefix=BGE_QUERY_PREFIX),
+                )
         ways = variants(args.index, *embedders)
-        check_gold(questions, set(Searcher(args.index).by_id))
+        check_gold(gold_ids(args.questions), set(Searcher(args.index).by_id))
         judged = {name: run(questions, rank) for name, rank in ways.items()}
     except (QuestionError, SearchError) as exc:
         print(f"error: {exc}", file=sys.stderr)

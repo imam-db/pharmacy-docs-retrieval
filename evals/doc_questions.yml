@@ -1,11 +1,22 @@
 # Questions about the documents of pharmacy-warehouse, with the chunks that answer them (spec §7).
 #
-# gold is a list of groups. One group = one thing the answer needs, listing every chunk that was
-# read and found to state it. An ordinary question has one group; a two-source question has two.
+# gold   a list of groups. One group = one thing the answer needs, listing every chunk that was
+#        read and found to state it. An ordinary question has one group; a two-source question
+#        has two or more. A question with no answer in the documents has none.
+# facts  what a correct answer must contain, for the answer metrics of phase 4: a list of groups,
+#        each a list of accepted spellings (matched without regard to case). Every group is needed.
+#
 # Chunk ids belong to the index built from the commit in corpus.toml with chunker version 1.
 #
-# This is the seed set of phase 2: dev questions only, enough to see the three methods run.
-# Phase 3 grows it to about 40 and adds the held-out split and the questions with no answer.
+# Two splits. Methods and prompts are tuned on dev only. The test split is the held-out half: it is
+# run once, at the end, and its question text never appears in a prompt, an example, a note, an
+# export or a page. Do not quote a test question anywhere outside this file.
+#
+# How gold was verified. Dev: by reading, then by reading every top-five chunk of every method
+# that was not yet gold (retrieval_eval --pool). Test: by reading and by plain regular-expression
+# search over the chunks only; the search methods have never been run on a test question.
+
+# ------------------------------------------------------------------------------ dev
 
 - id: dev-01
   split: dev
@@ -16,6 +27,8 @@
       - warehouse/models/marts/dim_batch.sql
       - analysis/README.md#2-expiry-losses-per-supplier
       - docs/specs/pharmacy-warehouse.md#dimension-implementation-phase-4~1
+  facts:
+    - ["210"]
 
 - id: dev-02
   split: dev
@@ -26,6 +39,8 @@
       - README.md#design-decisions
       - docs/star-schema.md#facts-and-their-dimensions~2
       - warehouse/dbt_project.yml
+  facts:
+    - ["9999-12-31"]
 
 - id: dev-03
   split: dev
@@ -33,6 +48,9 @@
   question: What is published as a GitHub release asset, and what do consumers pin?
   gold:
     - - docs/adr/0007-publish-the-marts-as-a-file.md#decision
+  facts:
+    - ["marts"]
+    - ["checksum", "sha-256", "sha256"]
 
 - id: dev-04
   split: dev
@@ -42,6 +60,8 @@
     - - docs/adr/0005-key-and-dimension-range-conventions.md#decision
       - warehouse/dbt_project.yml
       - warehouse/macros/local_time.sql
+  facts:
+    - ["wib", "asia/jakarta", "jakarta"]
 
 - id: dev-05
   split: dev
@@ -51,6 +71,9 @@
     - - docs/adr/0004-append-only-raw-and-scd2-from-raw.md#options-considered
       - docs/adr/0004-append-only-raw-and-scd2-from-raw.md#context
       - README.md#design-decisions
+      - docs/specs/pharmacy-warehouse.md#dimensions
+  facts:
+    - ["rebuil", "reconstruct", "from scratch"]
 
 - id: dev-06
   split: dev
@@ -60,6 +83,8 @@
     - - docs/erd-oltp.md#design-notes
       - oltp/schema.sql~11
       - docs/specs/pharmacy-warehouse.md#4-oltp-postgres-schema-pharmacy~2
+  facts:
+    - ["batch"]
 
 - id: dev-07
   split: dev
@@ -68,6 +93,8 @@
   gold:
     - - docs/adr/0003-synthetic-data-with-simulated-clock.md#context
       - docs/adr/0003-synthetic-data-with-simulated-clock.md#options-considered
+  facts:
+    - ["static", "never changes", "does not change", "no change history", "history"]
 
 - id: dev-08
   split: dev
@@ -76,6 +103,9 @@
   gold:
     - - warehouse/tests/assert_po_milestones_consistent.sql
       - docs/specs/pharmacy-warehouse.md#9-testing
+  facts:
+    - ["order"]
+    - ["paid"]
 
 - id: dev-09
   split: dev
@@ -84,6 +114,9 @@
   gold:
     - - warehouse/macros/local_time.sql
       - docs/adr/0005-key-and-dimension-range-conventions.md#decision
+  facts:
+    - ["md5"]
+    - ["valid_from"]
 
 - id: dev-10
   split: dev
@@ -94,6 +127,8 @@
   gold:
     - - analysis/README.md#9-impact-of-offline-tills
       - README.md#some-findings
+  facts:
+    - ["2%", "2.0%", "2 %", "2 percent"]
 
 - id: dev-11
   split: dev
@@ -101,6 +136,9 @@
   question: Which wholesaler delivers behind schedule most often?
   gold:
     - - analysis/README.md#3-supplier-performance
+      - docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~2
+  facts:
+    - ["pbf-04"]
 
 - id: dev-12
   split: dev
@@ -112,6 +150,8 @@
       - warehouse/models/marts/dim_member.sql
       - docs/specs/pharmacy-warehouse.md#dimensions
       - warehouse/models/marts/_facts.yml#fct_sales_line~1
+  facts:
+    - ["-1"]
 
 - id: dev-13
   split: dev
@@ -119,6 +159,8 @@
   question: Is it worth shipping goods between shops to avoid them going out of date?
   gold:
     - - analysis/README.md#7-stock-transfer-recommendations
+  facts:
+    - ["little", "small", "not worth", "limited", "0.9 million"]
 
 - id: dev-14
   split: dev
@@ -130,8 +172,308 @@
     - - docs/star-schema.md#grain
       - warehouse/models/marts/_facts.yml#fct_stock_daily
       - docs/specs/pharmacy-warehouse.md#facts-and-grain
+      - warehouse/models/marts/fct_stock_daily.sql~1
     - - warehouse/tests/assert_stock_ledger_matches_daily_snapshot.sql~1
       - warehouse/tests/assert_stock_ledger_matches_daily_snapshot.sql~2
       - docs/specs/pharmacy-warehouse.md#9-testing
       - README.md#how-correctness-is-tested
       - CHANGELOG.md#added-5
+  facts:
+    - ["batch"]
+    - ["branch"]
+    - ["day"]
+    - ["ledger"]
+
+- id: dev-15
+  split: dev
+  category: how
+  question: >
+    How does the extract avoid missing or double-reading rows that change while it is running?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#implementation-phase-3~1
+      - README.md#what-is-built
+      - CHANGELOG.md#added-7
+  facts:
+    - ["repeatable read", "snapshot"]
+
+- id: dev-16
+  split: dev
+  category: two_sources
+  question: What is the grain of fct_purchase_order_line, and which supplier has the longest lead time?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#facts-and-grain
+      - docs/star-schema.md#grain
+      - warehouse/models/marts/_facts.yml#fct_purchase_order_line
+      - warehouse/models/marts/fct_purchase_order_line.sql~1
+    - - analysis/README.md#3-supplier-performance
+      - docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~2
+  facts:
+    - ["one purchase order line", "one po line", "per po line", "per purchase order line", "each po line"]
+    - ["pbf-04"]
+
+- id: dev-17
+  split: dev
+  category: two_sources
+  question: >
+    Why was DuckDB chosen as the warehouse, and where does analysis 10 say most of the
+    speed difference to Postgres comes from?
+  gold:
+    - - docs/adr/0001-stack-postgres-duckdb-dbt.md#decision
+      - README.md#design-decisions
+      - docs/adr/0001-stack-postgres-duckdb-dbt.md#options-considered
+    - - analysis/README.md#10-oltp-vs-star-schema
+  facts:
+    - ["columnar", "no server", "single file"]
+    - ["engine"]
+
+- id: dev-18
+  split: dev
+  category: not_in_documents
+  question: How long are backups of the DuckDB warehouse file kept?
+
+- id: dev-19
+  split: dev
+  category: not_in_documents
+  question: What discount percentage do gold-tier members get?
+
+- id: dev-20
+  split: dev
+  category: not_in_documents
+  question: Who has to approve a purchase order above the spending limit?
+
+- id: dev-21
+  split: dev
+  category: not_in_documents
+  question: How many pharmacists does each branch employ?
+
+# ------------------------------------------------------------------------------ test (held-out)
+
+- id: test-01
+  split: test
+  category: lookup
+  question: How many combinations does dim_sale_profile hold?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#dimension-implementation-phase-4~1
+  facts:
+    - ["40"]
+
+- id: test-02
+  split: test
+  category: lookup
+  question: At what simulated time does the nightly extract run?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#implementation-phase-3~1
+      - analysis/README.md#9-impact-of-offline-tills
+      - analysis/09_dampak_kasir_offline.sql~1
+      - warehouse/models/marts/fct_stock_daily.sql~1
+      - CHANGELOG.md#added-7
+  facts:
+    - ["00:30", "0:30", "half past midnight"]
+
+- id: test-03
+  split: test
+  category: lookup
+  question: How wide is the lookback window of the incremental sales fact?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#facts-and-grain
+      - docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1
+      - warehouse/models/marts/_facts.yml#fct_sales_line~1
+      - warehouse/models/marts/fct_sales_line.sql~1
+      - warehouse/models/marts/fct_sales_line.sql~2
+      - CHANGELOG.md#added-5
+  facts:
+    - ["3-day", "3 day", "three day", "three-day"]
+
+- id: test-04
+  split: test
+  category: why
+  question: Why does the extract watermark use updated_at and not created_at or sold_at?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#6-extract
+  facts:
+    - ["late", "offline"]
+
+- id: test-05
+  split: test
+  category: why
+  question: Why were Snowflake and BigQuery not chosen for the warehouse?
+  gold:
+    - - docs/adr/0001-stack-postgres-duckdb-dbt.md#options-considered
+  facts:
+    - ["account", "cost"]
+
+- id: test-06
+  split: test
+  category: why
+  question: Why did the SQL file names and analysis column names stay Indonesian?
+  gold:
+    - - docs/adr/0006-english-only.md#decision
+      - docs/adr/0006-english-only.md#options-considered
+  facts:
+    - ["export"]
+
+- id: test-07
+  split: test
+  category: why
+  question: >
+    Why does a dimension version take effect at the business change time and not at the
+    time it was extracted?
+  gold:
+    - - docs/adr/0005-key-and-dimension-range-conventions.md#decision
+      - docs/adr/0005-key-and-dimension-range-conventions.md#options-considered
+      - README.md#design-decisions
+  facts:
+    - ["late"]
+
+- id: test-08
+  split: test
+  category: how
+  question: How does fct_stock_daily get rows for days on which a stock position did not change?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1
+      - warehouse/models/marts/fct_stock_daily.sql~1
+  facts:
+    - ["carried forward", "carry forward", "carries forward", "previous version", "filled from", "forward"]
+
+- id: test-09
+  split: test
+  category: how
+  question: How does int_product_versions combine the product history with the price history?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#dimension-implementation-phase-4~1
+      - warehouse/models/intermediate/int_product_versions.sql~1
+      - warehouse/models/intermediate/int_product_versions.sql~2
+      - CHANGELOG.md#added-6
+  facts:
+    - ["asof"]
+
+- id: test-10
+  split: test
+  category: how
+  question: How is an extract run that fails halfway kept from leaving partial data behind?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#implementation-phase-3~1
+      - README.md#what-is-built
+  facts:
+    - ["transaction"]
+
+- id: test-11
+  split: test
+  category: how
+  question: How does the automated check compare an incremental build with a full refresh?
+  gold:
+    - - README.md#how-correctness-is-tested
+      - docs/specs/pharmacy-warehouse.md#ci-implementation-phase-7
+  facts:
+    - ["80%", "80 %", "80 percent"]
+    - ["row by row", "row-by-row"]
+
+- id: test-12
+  split: test
+  category: paraphrase
+  question: >
+    Do customers who joined in different months behave differently enough to need their
+    own programme?
+  gold:
+    - - analysis/README.md#5-member-cohort-retention
+  facts:
+    - ["similar", "no cohort", "need not", "not differ", "no need"]
+
+- id: test-13
+  split: test
+  category: paraphrase
+  question: What goes wrong in the figures if only the newest price of an item is kept?
+  gold:
+    - - analysis/README.md#4-margin-before-and-after-a-price-rise
+      - README.md#some-findings
+  facts:
+    - ["3.3%", "3.3 %", "3.3 percent"]
+
+- id: test-14
+  split: test
+  category: paraphrase
+  question: Can two processes change the analytical database at the same moment?
+  gold:
+    - - docs/adr/0001-stack-postgres-duckdb-dbt.md#consequences
+  facts:
+    - ["one writer", "single writer", "only one"]
+
+- id: test-15
+  split: test
+  category: two_sources
+  question: >
+    How many versions does dim_product hold after one simulated year, and which test proves
+    that a sale picks the right one?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#dimension-implementation-phase-4~2
+    - - warehouse/tests/assert_sales_price_matches_product_version.sql
+      - docs/specs/pharmacy-warehouse.md#9-testing
+      - CHANGELOG.md#added-5
+  facts:
+    - ["221"]
+    - ["price"]
+
+- id: test-16
+  split: test
+  category: two_sources
+  question: >
+    What share of transactions carry a prescription, and what ensures that prescription-only
+    medicines are sold with one?
+  gold:
+    - - analysis/README.md#8-prescription-vs-non-prescription-busy-hours
+    - - docs/specs/pharmacy-warehouse.md#5-simulator
+      - docs/erd-oltp.md#design-notes
+      - README.md#what-is-built
+      - oltp/schema.sql~3
+  facts:
+    - ["18%", "18 %", "18 percent"]
+    - ["simulator", "constraint", "pytest", "test"]
+
+- id: test-17
+  split: test
+  category: two_sources
+  question: >
+    Which fact table is the accumulating snapshot, and what date key does a milestone
+    that has not happened yet get?
+  gold:
+    - - docs/specs/pharmacy-warehouse.md#facts-and-grain
+      - docs/star-schema.md#grain
+      - warehouse/models/marts/_facts.yml#fct_purchase_order_line
+      - warehouse/models/marts/fct_purchase_order_line.sql~1
+      - analysis/03_kinerja_supplier.sql~1
+    - - docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1
+      - docs/star-schema.md#facts-and-their-dimensions~2
+      - warehouse/models/marts/_dimensions.yml#dim_date
+      - warehouse/models/marts/dim_date.sql
+      - warehouse/models/marts/fct_purchase_order_line.sql~1
+  facts:
+    - ["fct_purchase_order_line"]
+    - ["-1"]
+
+- id: test-18
+  split: test
+  category: two_sources
+  question: >
+    How long does the one-command build of a full year take, and how long does the
+    simulator alone run?
+  gold:
+    - - README.md#run-it
+    - - docs/specs/pharmacy-warehouse.md#implementation-phase-2~2
+  facts:
+    - ["7 minutes", "seven minutes"]
+    - ["90 seconds", "ninety seconds"]
+
+- id: test-19
+  split: test
+  category: not_in_documents
+  question: What VAT rate is applied to sales?
+
+- id: test-20
+  split: test
+  category: not_in_documents
+  question: How is the personal data of members encrypted at rest?
+
+- id: test-21
+  split: test
+  category: not_in_documents
+  question: By what time is the nightly extract required to have finished?

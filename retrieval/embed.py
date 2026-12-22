@@ -17,7 +17,8 @@ DEFAULT_CACHE = Path("models")
 
 # The instruction the authors of the bge models give for short questions searched against longer
 # passages. It goes in front of the question only, never the chunks, so one index serves both ways.
-# Whether it helps here is measured on the dev questions, not assumed.
+# It is the default: on the dev questions it never made the merged search worse and found one more
+# two-source pair (spec §7, as built). That is the authors' advice not contradicted, not a proof.
 BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 
@@ -36,7 +37,7 @@ class FastEmbedEmbedder:
     def __init__(
         self,
         model: str = DEFAULT_MODEL,
-        query_prefix: str = "",
+        query_prefix: str = BGE_QUERY_PREFIX,
         cache_dir: str | Path | None = None,
     ) -> None:
         # Imported here: only code that really embeds pays for loading ONNX Runtime.

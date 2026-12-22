@@ -5,7 +5,15 @@ import duckdb
 import pytest
 
 from evals import retrieval_eval
-from evals.questions import QUESTIONS_PATH, QuestionError, load_questions, parse_questions
+from evals.questions import (
+    CATEGORIES,
+    QUESTIONS_PATH,
+    QuestionError,
+    counts,
+    gold_ids,
+    load_questions,
+    parse_questions,
+)
 from retrieval.bm25 import BM25, tokenize
 from retrieval.chunker import Chunk
 from retrieval.index import IndexBuildError, read_meta, search_text, write_index
@@ -169,13 +177,22 @@ def test_dense_search_needs_an_embedder_and_the_model_the_index_was_built_with(i
 
 
 def question(**changes) -> dict:
-    values = {"id": "q1", "split": "dev", "category": "lookup", "question": "What?", "gold": [["a.md"]]}
+    values = {
+        "id": "q1",
+        "split": "dev",
+        "category": "lookup",
+        "question": "What?",
+        "gold": [["a.md"]],
+        "facts": [["Forty", "40"]],
+    }
     return {**values, **changes}
 
 
 def test_question_rules():
-    assert parse_questions([question()])[0].gold == (("a.md",),)
-    assert parse_questions([question(category="not_in_documents", gold=[])])[0].gold == ()
+    parsed = parse_questions([question()])[0]
+    assert parsed.gold == (("a.md",),)
+    assert parsed.facts == (("forty", "40"),)  # spellings are compared in lower case
+    assert parse_questions([question(category="not_in_documents", gold=[], facts=[])])[0].gold == ()
     bad = [
         ([question(), question()], "share the id"),
         ([question(split="train")], "split must be"),
@@ -184,7 +201,11 @@ def test_question_rules():
         ([question(gold=[])], "missing"),
         ([question(gold=["a.md"])], "list of non-empty lists"),
         ([question(gold=[[]])], "list of non-empty lists"),
-        ([question(category="not_in_documents")], "has no gold"),
+        ([question(category="not_in_documents", facts=[])], "has no gold"),
+        ([question(category="not_in_documents", gold=[])], "has no facts"),
+        ([question(facts=[])], "facts a correct answer must contain"),
+        ([question(facts=["40"])], "list of non-empty lists of spellings"),
+        ([question(facts=[[" "]])], "list of non-empty lists of spellings"),
         ([question(category="two_sources")], "at least two groups"),
         ({"id": "q1"}, "must be a list"),
     ]
@@ -196,21 +217,46 @@ def test_question_rules():
 def test_loading_gives_one_split_only(tmp_path):
     path = tmp_path / "q.yml"
     path.write_text(
-        "- {id: a, split: dev, category: lookup, question: Dev one, gold: [[x.md]]}\n"
-        "- {id: b, split: test, category: lookup, question: Held out, gold: [[y.md]]}\n",
+        "- {id: a, split: dev, category: lookup, question: Dev one, gold: [[x.md]], facts: [[one]]}\n"
+        "- {id: b, split: test, category: lookup, question: Held out, gold: [[y.md]], facts: [[two]]}\n",
         encoding="utf-8",
     )
     assert [q.id for q in load_questions("dev", path)] == ["a"]
     assert [q.id for q in load_questions("test", path)] == ["b"]
     with pytest.raises(QuestionError):
         load_questions("all", path)
+    assert gold_ids(path) == {"x.md", "y.md"}
+    assert counts(path) == {("dev", "lookup"): 1, ("test", "lookup"): 1}
 
 
-def test_the_committed_questions_are_valid():
-    dev = load_questions("dev")
-    assert dev, "the dev split is empty"
-    assert len({q.question for q in dev}) == len(dev)
+def test_the_committed_questions_are_valid_and_the_two_splits_are_alike():
+    dev, test = load_questions("dev"), load_questions("test")
+    both = dev + test
+    assert len(both) >= 40
+    assert abs(len(dev) - len(test)) <= 2
+    assert len({q.question.lower() for q in both}) == len(both)
+    assert all(q.id.startswith(q.split + "-") for q in both)
+    table = counts()
+    for category in CATEGORIES:
+        in_dev, in_test = table.get(("dev", category), 0), table.get(("test", category), 0)
+        assert in_dev >= 3 and in_test >= 3, category
+        assert abs(in_dev - in_test) <= 1, category
     assert QUESTIONS_PATH.name == "doc_questions.yml"
+
+
+def test_no_held_out_question_is_quoted_outside_the_question_file():
+    """The rule of spec §7, checked on every tracked text file of this repository."""
+    root = QUESTIONS_PATH.parent.parent
+    held_out = [q.question for q in load_questions("test")]
+    for path in root.rglob("*"):
+        skip = {".git", ".venv", "data", "models", "__pycache__", ".pytest_cache", ".ruff_cache"}
+        if not path.is_file() or skip & set(path.relative_to(root).parts) or path == QUESTIONS_PATH:
+            continue
+        if path.suffix not in {".md", ".py", ".yml", ".yaml", ".toml", ".txt", ".json"}:
+            continue
+        text = " ".join(path.read_text(encoding="utf-8", errors="replace").split())
+        for question in held_out:
+            assert " ".join(question.split()) not in text, f"{path.name} quotes a held-out question"
 
 
 # ---------------------------------------------------------------- the evaluation command
@@ -221,21 +267,23 @@ QUESTIONS = """
   category: lookup
   question: What are surrogate keys hashes of?
   gold: [[docs/keys.md]]
+  facts: [[md5]]
 - id: b
   split: dev
   category: two_sources
   question: Which time zone do business dates use, and when do offline tills sync?
   gold: [[docs/time.md], [docs/tills.md]]
+  facts: [[wib], [late]]
 - id: c
   split: dev
   category: not_in_documents
   question: Who founded the pharmacy?
-  gold: []
 - id: d
   split: test
   category: lookup
   question: A held-out question that must never be printed?
   gold: [[docs/expiry.md]]
+  facts: [[expiry]]
 """
 
 
@@ -261,6 +309,9 @@ def test_evaluation_runs_with_bm25_alone_and_refuses_gold_that_is_not_in_the_ind
     assert retrieval_eval.main(["--index", str(index), "--questions", str(path), "--no-dense"]) == 0
     assert "R2 dense" not in capsys.readouterr().out
 
-    path.write_text(QUESTIONS.replace("docs/keys.md", "docs/gone.md"), encoding="utf-8")
-    assert retrieval_eval.main(["--index", str(index), "--questions", str(path), "--no-dense"]) == 1
-    assert "docs/gone.md" in capsys.readouterr().err
+    for known in ("docs/keys.md", "docs/expiry.md"):  # a dev question's gold, then a held-out one's
+        path.write_text(QUESTIONS.replace(known, "docs/gone.md"), encoding="utf-8")
+        assert retrieval_eval.main(["--index", str(index), "--questions", str(path), "--no-dense"]) == 1
+        captured = capsys.readouterr()
+        assert "docs/gone.md" in captured.err
+        assert "held-out" not in captured.err + captured.out

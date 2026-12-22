@@ -30,6 +30,14 @@ class DocQuestion:
     question: str
     # One group per thing the answer needs; each group lists every chunk verified to state it.
     gold: tuple[tuple[str, ...], ...]
+    # What a correct answer must contain: every group, in any of its accepted spellings (lower case).
+    facts: tuple[tuple[str, ...], ...] = ()
+
+
+def _groups_of_strings(value: object) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(g, list) and g and all(isinstance(c, str) and c.strip() for c in g) for g in value
+    )
 
 
 def parse_questions(raw: object) -> list[DocQuestion]:
@@ -52,10 +60,7 @@ def parse_questions(raw: object) -> list[DocQuestion]:
         if not isinstance(text, str) or not text.strip():
             raise QuestionError(f"{qid}: the question is empty")
         groups = item.get("gold", [])
-        well_formed = isinstance(groups, list) and all(
-            isinstance(g, list) and g and all(isinstance(c, str) for c in g) for g in groups
-        )
-        if not well_formed:
+        if not _groups_of_strings(groups):
             raise QuestionError(f"{qid}: gold must be a list of non-empty lists of chunk ids")
         if category == NOT_IN_DOCUMENTS and groups:
             raise QuestionError(f"{qid}: a question with no answer in the documents has no gold chunks")
@@ -63,8 +68,16 @@ def parse_questions(raw: object) -> list[DocQuestion]:
             raise QuestionError(f"{qid}: gold chunks are missing")
         if category == "two_sources" and len(groups) < 2:
             raise QuestionError(f"{qid}: a two-source question needs at least two groups")
+        facts = item.get("facts", [])
+        if not _groups_of_strings(facts):
+            raise QuestionError(f"{qid}: facts must be a list of non-empty lists of spellings")
+        if category == NOT_IN_DOCUMENTS and facts:
+            raise QuestionError(f"{qid}: a question with no answer in the documents has no facts")
+        if category != NOT_IN_DOCUMENTS and not facts:
+            raise QuestionError(f"{qid}: the facts a correct answer must contain are missing")
         gold = tuple(tuple(g) for g in groups)
-        questions.append(DocQuestion(qid, split, category, text.strip(), gold))
+        spellings = tuple(tuple(s.lower() for s in group) for group in facts)
+        questions.append(DocQuestion(qid, split, category, text.strip(), gold, spellings))
     return questions
 
 
@@ -74,3 +87,18 @@ def load_questions(split: str, path: str | Path = QUESTIONS_PATH) -> list[DocQue
         raise QuestionError(f"split must be one of {', '.join(SPLITS)}")
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     return [q for q in parse_questions(raw) if q.split == split]
+
+
+def gold_ids(path: str | Path = QUESTIONS_PATH) -> set[str]:
+    """Every gold chunk id of both splits, and nothing else: no question text leaves here."""
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return {chunk for q in parse_questions(raw) for group in q.gold for chunk in group}
+
+
+def counts(path: str | Path = QUESTIONS_PATH) -> dict[tuple[str, str], int]:
+    """How many questions each split has per category."""
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    table: dict[tuple[str, str], int] = {}
+    for q in parse_questions(raw):
+        table[(q.split, q.category)] = table.get((q.split, q.category), 0) + 1
+    return table

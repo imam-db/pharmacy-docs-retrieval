@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 and 2 are built (corpus, chunker, index; the three search methods and the retrieval metrics); nothing else is** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set); nothing else is** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -103,7 +103,7 @@ What it shows, and what it does not:
 
 - With 14 questions one question is 7 points, so only the large gaps mean anything: the hybrid puts a right chunk first more often than either method alone (11 of 14 against 8).
 - BM25 fails outright on one paraphrase (no shared words) that the embeddings find at rank 5; on the other paraphrases it does better than expected, because the questions still share a rare word or two with the answer.
-- The query prefix is undecided: it helps the embeddings alone and changes nothing in the hybrid's first ranks. It is decided on the full dev set in phase 3.
+- The query prefix was undecided at this point: it helps the embeddings alone and changes nothing in the hybrid's first ranks. Phase 3 made it the default (§7, as built).
 - **Incomplete gold understates every method.** The first run, with one gold chunk per question, gave recall@1 of 0.43 for BM25 and for the embeddings. Reading the top five of every method showed that many "misses" were other chunks stating the same fact (the README, the spec, the dbt description and the SQL often repeat an ADR). After adding the ones that were read and do state the answer, the numbers are the ones above. Phase 3 does this for every question; `--pool` lists what to read.
 
 ## 6. Answering
@@ -146,6 +146,41 @@ Split into dev and held-out, as in project 1: methods and prompts are tuned on d
 No LLM judge in the first version. A sample of answers is read by hand and the disagreements with the code checks are reported, because fact matching by string is the weakest part of this design.
 
 Three runs per variant at temperature 0, and the limits stated with the results: about 20 held-out questions will show an ordering, not effect sizes.
+
+### As built (phase 3): the question set
+
+`evals/doc_questions.yml` holds 42 questions, 21 in each split, seven per category:
+
+| Category | dev | held-out |
+| --- | --- | --- |
+| Lookup | 4 | 3 |
+| Why | 3 | 4 |
+| How | 3 | 4 |
+| Paraphrase | 4 | 3 |
+| Two sources | 3 | 4 |
+| Not in the documents | 4 | 3 |
+
+- Every question with an answer has its gold groups and its facts (accepted spellings, compared in lower case). The loader refuses a question that breaks a rule, and a test keeps the two splits within one question of each other in every category.
+- **How gold was verified.** Dev: by reading, then by reading every top-five chunk of every method that was not yet gold (`--pool`) and adding the ones that state the answer. Held-out: by reading, and by plain regular-expression search over all chunks for the answer's key terms. The search methods have never been run on a held-out question, so nothing about them could leak into choices made on dev. The cost: held-out gold may miss a chunk a method would have surfaced, which would understate every method alike. After the single held-out run in phase 6, its misses are read the same way and reported, without changing any method.
+- **The questions with no answer** were chosen near real topics (a member tier exists, its discount percentage is not stated; purchase orders exist, who approves them is not). Each was checked by regular-expression search; the dev ones also by reading what the methods return for them.
+- A test fails if any tracked text file other than the question file quotes a held-out question.
+- The evaluation command checks that the gold ids of both splits exist in the index, by id only; it searches dev questions only.
+
+**Limits, stated now and again with the results.** The questions were written by the same person who built the methods, after reading the documents, so they lean towards what the documents say plainly. 17 dev questions have gold chunks (the other four have no answer): one question is 6 points. The paraphrases are the author's idea of other words, not real users' words.
+
+**The dev table on the full dev split** (17 questions with gold; warehouse commit `c2ac17d`, chunker 1):
+
+| Method | recall@1 | recall@3 | recall@5 | MRR@10 | all sources@5 |
+| --- | --- | --- | --- | --- | --- |
+| R1 bm25 | 0.65 | 0.94 | 0.94 | 0.78 | 1.00 (3 q) |
+| R2 dense | 0.53 | 0.94 | 1.00 | 0.72 | 0.00 (3 q) |
+| R3 hybrid | 0.76 | 0.94 | 1.00 | 0.87 | 0.67 (3 q) |
+| R2 dense, query prefix | 0.65 | 0.88 | 1.00 | 0.79 | 0.33 (3 q) |
+| R3 hybrid, query prefix | 0.76 | 0.94 | 1.00 | 0.87 | 1.00 (3 q) |
+
+- The hybrid still puts a right chunk first most often (13 of 17, against 11 for BM25 and 9 for the embeddings without the prefix), and every method has a right chunk in the top five for all or all but one question. On this corpus the top five is nearly saturated; the differences are in the first rank and in two-source questions.
+- BM25 is a strong baseline here: the documents and the questions share exact names (`fct_stock_daily`, `valid_to`), which is what it is good at. The embeddings alone never found both sources of a two-source question in the top five without the prefix.
+- **The query prefix is now the default.** With it the hybrid is the same on every single-source measure and finds both sources for all three two-source questions instead of two. That is one question, so the decision rests on the model authors' advice not being contradicted. It applies to questions only, so changing it needs no rebuilt index.
 
 ## 8. The experiment that connects to project 1
 
@@ -192,7 +227,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | 0 | This spec reviewed, open decisions settled, ADRs written | the decisions in §12 each have an ADR |
 | 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded. **Done** (§4, as built) |
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
-| 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search |
+| 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |

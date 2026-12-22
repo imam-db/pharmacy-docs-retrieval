@@ -2,7 +2,7 @@
 
 Search over the documents of [pharmacy-warehouse](https://github.com/imam-db/pharmacy-warehouse) (its ADRs, spec, dbt descriptions and SQL), answers that cite their source, and an MCP server that offers the search and the SQL tools of [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent) to any MCP client.
 
-**Status: phase 2 of 7.** The documents are read at a pinned commit, cut into chunks and indexed, and can be searched three ways: by words (BM25), by meaning (a small local embedding model) and by both merged. Retrieval is measured on a first 14 questions. Answers and the MCP server are not built yet.
+**Status: phase 3 of 7.** The documents are read at a pinned commit, cut into chunks and indexed, and can be searched three ways: by words (BM25), by meaning (a small local embedding model) and by both merged. There are 42 hand-written questions with verified answers, half of them held out; retrieval is measured on the dev half ([the table](docs/specs/docs-retrieval-mcp.md#as-built-phase-3-the-question-set)). Answers and the MCP server are not built yet.
 
 ```
 uv sync

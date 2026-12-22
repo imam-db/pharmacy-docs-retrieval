@@ -7,7 +7,7 @@ from agent.usage import Prices
 
 from answer.prompt import ABSTAIN, SYSTEM, SYSTEM_NO_DOCUMENTS, build_messages, render_chunk
 from answer.respond import answer_question, parse_reply
-from doceval import answer_eval
+from doceval import answer_eval, rescore
 from doceval.answer_eval import VARIANTS, dry_run, retriever, run_answers
 from doceval.answer_metrics import facts_found, failed, score, summarise
 from doceval.questions import parse_questions
@@ -327,3 +327,51 @@ def test_without_a_key_the_command_says_what_is_missing_and_calls_nothing(index,
     args = ["--variant", "R1", "--index", str(index), "--questions", str(questions_file)]
     assert answer_eval.main(args, env={}) == 1
     assert "LLM_API_KEY" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- what the first real runs taught
+
+
+def test_form_the_model_really_used_does_not_change_what_it_claimed():
+    sent = ["warehouse/tests/assert_po.sql", "docs/adr/0001.md#decision"]
+    # "Sources:" at the end of a sentence, not on a line of its own.
+    inline = parse_reply("DuckDB needs no server. Sources: docs/adr/0001.md#decision", sent)
+    assert inline.cited == ("docs/adr/0001.md#decision",) and inline.text == "DuckDB needs no server."
+    # Line numbers copied from the excerpt tag are not invented sources.
+    for tail in ("lines 1-31", 'lines="1-31"', "(lines 1-31)"):
+        answer = parse_reply(f"It checks the order.\nSources: warehouse/tests/assert_po.sql {tail}", sent)
+        assert answer.cited == ("warehouse/tests/assert_po.sql",) and answer.invented == (), tail
+    # The article left out of the agreed first line is still a decline.
+    assert parse_reply("NOT IN DOCUMENTS\nSources: none", sent).abstained
+    assert parse_reply("Not in the document.\nSources: none", sent).abstained
+    # A phrase with the word in it, earlier in the answer, is not the citation list.
+    quoted = parse_reply(
+        "They are two independent sources: rows and history.\nSources: docs/adr/0001.md#decision", sent
+    )
+    assert quoted.cited == ("docs/adr/0001.md#decision",) and "two independent sources" in quoted.text
+
+
+def test_saved_runs_are_scored_again_without_a_model(index, questions_file, tmp_path, capsys):
+    out = tmp_path / "runs"
+    base = ["--index", str(index), "--questions", str(questions_file), "--out-dir", str(out)]
+    inline = "They are md5 hashes. Sources: docs/keys.md"
+    model = ScriptedModel(
+        lambda messages: inline if "surrogate keys" in messages[-1].content else "NOT IN DOCUMENTS"
+    )
+    assert answer_eval.main(["--variant", "R1", "--runs", "2", *base], client=model, env={}) == 0
+    saved = next(out.glob("answers-R1-dev-*.json"))
+    calls = len(model.calls)
+    capsys.readouterr()
+
+    # Make the record look as an older, stricter reading would have left it.
+    data = json.loads(saved.read_text(encoding="utf-8"))
+    for record in data["records"]:
+        record["scored"].update(correct=False, abstained=False, cited_gold=False)
+    saved.write_text(json.dumps(data), encoding="utf-8")
+
+    args = [str(saved), "--questions", str(questions_file), "--index", str(index), "--changes"]
+    assert rescore.main(args) == 0
+    printed = capsys.readouterr().out
+    assert "| R1 | 100% | 1/1, 1/1 | 100% | 0% | 100% | 0 |" in printed
+    assert "4 answers are scored differently" in printed and len(model.calls) == calls
+    assert rescore.main([str(tmp_path / "absent.json")]) == 1

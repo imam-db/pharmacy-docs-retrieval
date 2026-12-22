@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is written and tested with a scripted model; no real model has been called yet** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 has its first results: variants R0 to R3 were run on the dev questions; R4 (the whole corpus) was not** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -135,7 +135,37 @@ No agent loop in the first version: retrieval then one answer. Letting the model
 
 R4 is about 39 times the size of a retrieval variant, on every question. It also needs a model that accepts that much input. The default token cap stops it, so running it takes a deliberate `--max-tokens`.
 
-Not done: no real model has answered anything. The prompt wording, the value of k and whether the fact checks agree with a human reading are all untested until the first run.
+### Results on dev (phase 4): R0 to R3
+
+Run on 2026-12-22 with `deepseek-v4.1-flash-1017`, k = 5, three runs of the 21 dev questions per variant (17 with an answer, 4 without). 252 calls, 358,528 tokens, 0.06 in the currency of the configured prices. Nothing was run on a held-out question.
+
+| Variant | Correct | Correct per run | Cites gold | Wrongly declined | Declined, no answer | Invented ids | Input tokens | Output tokens | Seconds | Cost of the run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R0 no documents | 0% | 0/17, 0/17, 0/17 | 0% | 98% | 100% | 0 | 113 | 106 | 2.2 | 0.0051 |
+| R1 BM25 | 94% | 16/17, 16/17, 16/17 | 94% | 6% | 100% | 0 | 1626 | 206 | 3.1 | 0.0193 |
+| R2 embeddings | 90% | 16/17, 15/17, 15/17 | 90% | 10% | 100% | 0 | 1649 | 203 | 3.0 | 0.0189 |
+| R3 hybrid | 100% | 17/17, 17/17, 17/17 | 100% | 0% | 100% | 0 | 1613 | 171 | 2.6 | 0.0168 |
+
+Tokens and seconds are per call. The table is printed by `python -m doceval.rescore` from the saved records.
+
+**What the answers show**, read one by one and not only counted:
+
+- **Every wrong answer is a retrieval miss, and every one of them is a refusal.** R1 fails the paraphrase question (dev-12) in all three runs: BM25 does not bring the chunk, and the model says the excerpts do not cover it. R2 fails dev-16 in all three runs and dev-17 in two: the embedding search does not bring the analysis chunk. In none of these did the model make an answer up.
+- **Hybrid search fixes both kinds of miss**, which is what the retrieval table of phase 3 predicted (recall@5 of 1.00 for R3 against 0.94 for R1).
+- **Without documents the model knows none of this.** R0 declines 62 of 63 times, which is the honest answer there, so "wrongly declined" means little for that row. The one exception is a guess at dev-12 that is plausible and wrong.
+- **The four questions with no answer were declined every time by every variant**, including the two that have related material nearby.
+- **No excerpt id was invented** in 252 calls.
+
+**The first scoring was wrong in 10 of 252 answers, and reading the answers is what found it.** The model followed the rules and still varied the form: it wrote `NOT IN DOCUMENTS` without the article (7 times), put `Sources:` at the end of a sentence instead of on its own line (once), and added `lines 1-31` after a real id, which was counted as invented ids (twice). `answer/respond.py` now reads all three, with tests taken from these replies, and the saved runs were scored again without calling the model. Two of the ten changed a headline number: R3 went from 98% to 100% citing gold, R2 from 8% to 10% wrongly declined. The numbers above are after the fix.
+
+**Limits of this table.**
+
+- Seventeen questions with an answer. One question is six points; the difference between R1 and R3 is one question, the same one in every run.
+- These are the dev questions: their gold was completed by reading what these same search methods returned, and the prompt and the reader were written with them in view. 100% here is an upper bound, not an estimate. The held-out run of phase 6 is the estimate.
+- One model, one prompt, k = 5. Nothing was tuned, so nothing is known yet about a smaller k or a weaker model.
+- "Correct" means the required facts appear in the text and the model did not decline. I read all the R3 answers of one run against the documents and found no answer that had the words and was still wrong, but that is one run of one variant.
+
+Not done: R4. It is about 59,000 input tokens per call, about 3.7 million for three runs.
 
 ## 7. Evaluation
 
@@ -248,7 +278,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded. **Done** (§4, as built) |
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
-| 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Code done and tested with a scripted model; the runs are not made yet** (§6, as built) |
+| 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **R0 to R3 done; R4 not run** (§6, results on dev) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |

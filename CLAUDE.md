@@ -9,6 +9,7 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 - `uv run python -m retrieval.search "a question" [--method bm25|dense|hybrid] [-k 5]` — try a question against the built index
 - `uv run python -m doceval.retrieval_eval [--details] [--pool] [--no-dense]` — retrieval metrics on the dev questions; no model call, no key; `--pool` lists top chunks that are not gold, to be read before trusting a miss
 - `uv run python -m doceval.answer_eval --variant R0|R1|R2|R3|R4 --dry-run` — the size of the prompts, no model call. Without `--dry-run` and with `uv run --env-file .env` it **calls the model and costs money**: ask the owner first, every time, and say which variant and what cap. R4 sends the whole corpus on every question and needs an explicit `--max-tokens`
+- `uv run python -m doceval.rescore runs/answers-*.json` — score saved runs again with the current rules and print one table; no model call. After any change to `answer/respond.py` or the metrics, use this, do not pay for the runs again
 - `uv run pytest` — unit tests; they build small git repositories in a temporary directory and need only `git`; the embedding model is replaced by `tests/fakes.py` and never loaded
 - `uv run ruff check .` and `uv run ruff format .`
 
@@ -23,6 +24,7 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 - `answer/prompt.py` — the answering prompt (excerpts in tags, the rules); `answer/respond.py` — one model call and the reading of its reply
 - `doceval/answer_metrics.py` — facts, citations, declining, checked in code; `doceval/answer_eval.py` — the runner for R0 to R4 with caps; reports go to `runs/` (git-ignored)
 - The model client, usage and prices come from the `agent` package (pharmacy-sql-agent at a pinned commit, ADR 0003). It also installs a package named `evals`; ours is `doceval`, never rename it back
+- Read the answers before trusting a score. The first real run misread 10 of 252 replies because the model varied the form (spec §6); a new model will vary it differently
 - `data/` — the built index; `models/` — the downloaded embedding model; both git-ignored, rebuilt or re-downloaded, never edited
 - `tests/` — pytest
 

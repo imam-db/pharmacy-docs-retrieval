@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 has its first results: variants R0 to R3 were run on the dev questions; R4 (the whole corpus) was not** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times)** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -165,7 +165,19 @@ Tokens and seconds are per call. The table is printed by `python -m doceval.resc
 - One model, one prompt, k = 5. Nothing was tuned, so nothing is known yet about a smaller k or a weaker model.
 - "Correct" means the required facts appear in the text and the model did not decline. I read all the R3 answers of one run against the documents and found no answer that had the words and was still wrong, but that is one run of one variant.
 
-Not done: R4. It is about 59,000 input tokens per call, about 3.7 million for three runs.
+### Results on dev (phase 4): R4, the whole corpus
+
+One run of the 21 dev questions, same model, same day. One run and not three because of its size: 1,355,945 tokens for 21 calls.
+
+| Variant | Correct | Correct per run | Cites gold | Wrongly declined | Declined, no answer | Invented ids | Input tokens | Output tokens | Seconds | Cost of the run |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R4 whole corpus | 100% | 17/17 | 100% | 0% | 100% | 0 | 64353 | 215 | 3.9 | 0.0643 |
+
+- **It answers as well as hybrid search on these questions**, and it has no retrieval step that can miss. It also declined all four questions with no answer, with the whole corpus in front of it.
+- **It reads 40 times as much to do so**: 64,353 input tokens per question against 1,613 for R3. The dry run estimated 59,000; the real count is 9% higher.
+- **The cost of this run is not the cost of R4.** The corpus is the same prefix in every call, and the provider billed most calls at its cached-input price: a call cost either about 0.0097 or about 0.0003. Without the cache the run would be about 0.20, twelve times one R3 run of 21 calls (0.0168 for 63). The cache only helps while the same corpus is asked many questions in a short time, and a corpus that outgrows the model's input limit cannot be sent at all.
+- So on this corpus and this model, the reason to retrieve is cost and growth, not accuracy. That is a finding about a 236,000-character corpus, not about retrieval in general.
+- One run, so nothing is known about its variation between runs.
 
 ## 7. Evaluation
 
@@ -278,7 +290,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded. **Done** (§4, as built) |
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
-| 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **R0 to R3 done; R4 not run** (§6, results on dev) |
+| 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |

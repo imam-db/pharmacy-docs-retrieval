@@ -5,6 +5,7 @@ description = "Retrieval over the documents of pharmacy-warehouse, and an MCP se
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.1",
+    "fastembed>=0.10",
     "pyyaml>=6",
 ]
 

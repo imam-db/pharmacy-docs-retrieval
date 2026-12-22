@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phase 1 is built (corpus, chunker, index); nothing else is** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 and 2 are built (corpus, chunker, index; the three search methods and the retrieval metrics); nothing else is** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -80,6 +80,32 @@ Chunk size and the context line are two of the things varied in §7.
 - Whether questions get the query prefix this model family recommends is tried on the dev split in phase 2.
 - A reranker is out of scope for the first version (§13).
 
+### As built (phase 2)
+
+- `retrieval/bm25.py`: tokens are lower-case runs of letters and digits, so `fct_sales_line` matches however it is written; no stemming, no stop words; `k1` 1.5 and `b` 0.75, not tuned.
+- Both methods read the same text of a chunk: its context line (path and headings), then its body. A section such as "Decision" does not name its own record, so without the first line it could not be found by the record's subject.
+- `retrieval/embed.py`: the `Embedder` interface, and `FastEmbedEmbedder` over `BAAI/bge-small-en-v1.5`. The library serves a quantised ONNX build of it (`Qdrant/bge-small-en-v1.5-onnx-Q`); the index records the model name, the vector length and the library version, and search refuses an embedder that does not match. The model's revision is fixed only through the locked library version.
+- Vectors are a `float[384]` column in an `embeddings` table of the same file; `--no-embeddings` builds without them and needs no model. Embedding the 266 chunks takes about a minute on a laptop CPU.
+- `retrieval/search.py`: `Searcher` with `bm25`, `dense` and `hybrid`. Fusion takes the top 50 of each list and adds `1 / (60 + rank)`; the 60 is the usual constant, not tuned.
+- `retrieval/metrics.py` and `python -m evals.retrieval_eval`: recall at 1, 3 and 5, MRR over the top 10, and for two-source questions whether the top 5 holds every source.
+
+**The dev table, on the seed questions.** Phase 3 writes the real question set; to see the methods run at all, phase 2 has 14 dev questions (`evals/doc_questions.yml`). They were written by the same person who wrote the code, after reading the chunks, so read the table as "the pipeline works and the methods differ", not as a result.
+
+| Method | recall@1 | recall@3 | recall@5 | MRR@10 | all sources@5 |
+| --- | --- | --- | --- | --- | --- |
+| R1 bm25 | 0.57 | 0.93 | 0.93 | 0.74 | 1.00 (1 q) |
+| R2 dense | 0.57 | 0.93 | 1.00 | 0.74 | 0.00 (1 q) |
+| R3 hybrid | 0.79 | 0.93 | 1.00 | 0.88 | 0.00 (1 q) |
+| R2 dense, query prefix | 0.71 | 0.86 | 1.00 | 0.82 | 1.00 (1 q) |
+| R3 hybrid, query prefix | 0.79 | 0.93 | 1.00 | 0.88 | 1.00 (1 q) |
+
+What it shows, and what it does not:
+
+- With 14 questions one question is 7 points, so only the large gaps mean anything: the hybrid puts a right chunk first more often than either method alone (11 of 14 against 8).
+- BM25 fails outright on one paraphrase (no shared words) that the embeddings find at rank 5; on the other paraphrases it does better than expected, because the questions still share a rare word or two with the answer.
+- The query prefix is undecided: it helps the embeddings alone and changes nothing in the hybrid's first ranks. It is decided on the full dev set in phase 3.
+- **Incomplete gold understates every method.** The first run, with one gold chunk per question, gave recall@1 of 0.43 for BM25 and for the embeddings. Reading the top five of every method showed that many "misses" were other chunks stating the same fact (the README, the spec, the dbt description and the SQL often repeat an ADR). After adding the ones that were read and do state the answer, the numbers are the ones above. Phase 3 does this for every question; `--pool` lists what to read.
+
 ## 6. Answering
 
 One model call per question, through the provider-neutral client of project 1 ([its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)), used as a dependency ([ADR 0003](../adr/0003-depend-on-the-agent-repository-at-a-pinned-commit.md)):
@@ -95,7 +121,7 @@ No agent loop in the first version: retrieval then one answer. Letting the model
 
 Two things are measured separately, because a wrong answer can come from either.
 
-**The question set** (`evals/doc_questions.yml`), about 40 questions written by hand, each with the chunk or chunks that answer it and the facts a correct answer must contain:
+**The question set** (`evals/doc_questions.yml`), about 40 questions written by hand, each with the chunks that answer it and the facts a correct answer must contain. Gold is a list of groups: one group per thing the answer needs, listing every chunk verified to state it; a two-source question has two groups:
 
 | Category | Example of the kind | What it tests |
 | --- | --- | --- |
@@ -165,7 +191,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | --- | --- | --- |
 | 0 | This spec reviewed, open decisions settled, ADRs written | the decisions in §12 each have an ADR |
 | 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded. **Done** (§4, as built) |
-| 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists |
+| 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client |

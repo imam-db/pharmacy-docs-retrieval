@@ -14,6 +14,7 @@ import duckdb
 
 from retrieval.chunker import CHUNKER_VERSION, DEFAULT_MAX_CHARS, Chunk, chunk_file
 from retrieval.corpus import CorpusConfig, is_forbidden, read_corpus
+from retrieval.embed import Embedder
 
 DEFAULT_INDEX = Path("data") / "index.duckdb"
 
@@ -32,6 +33,15 @@ create table chunks (
     text varchar not null
 );
 """
+
+
+def search_text(chunk: Chunk) -> str:
+    """What both search methods see of a chunk: where it is, then what it says.
+
+    The first line matters for a section such as "Decision", whose own text does not name the
+    record it belongs to.
+    """
+    return f"{chunk.context}\n{chunk.text}"
 
 
 class IndexBuildError(Exception):
@@ -56,9 +66,21 @@ def check_chunks(chunks: Iterable[Chunk]) -> None:
         seen.add(chunk.id)
 
 
-def write_index(path: str | Path, chunks: list[Chunk], meta: dict[str, str]) -> Path:
-    """Write the index to `path`, replacing any earlier one only once the new file is complete."""
+def write_index(
+    path: str | Path,
+    chunks: list[Chunk],
+    meta: dict[str, str],
+    vectors: list[list[float]] | None = None,
+) -> Path:
+    """Write the index to `path`, replacing any earlier one only once the new file is complete.
+
+    `vectors`, when given, holds one vector per chunk in the same order; all of one length.
+    """
     check_chunks(chunks)
+    if vectors is not None:
+        sizes = {len(v) for v in vectors}
+        if len(vectors) != len(chunks) or len(sizes) > 1:
+            raise IndexBuildError("the vectors do not match the chunks one to one, or differ in length")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
@@ -66,10 +88,18 @@ def write_index(path: str | Path, chunks: list[Chunk], meta: dict[str, str]) -> 
     con = duckdb.connect(str(tmp))
     try:
         con.execute(SCHEMA)
-        con.executemany("insert into meta values (?, ?)", sorted(meta.items()))
+        if meta:
+            con.executemany("insert into meta values (?, ?)", sorted(meta.items()))
         if chunks:
             marks = ", ".join("?" for _ in fields(Chunk))
             con.executemany(f"insert into chunks values ({marks})", [astuple(c) for c in chunks])  # noqa: S608
+        if vectors:
+            dim = len(vectors[0])  # an integer from len(), safe to put in the statement
+            con.execute(f"create table embeddings (id varchar primary key, vector float[{dim}] not null)")
+            con.executemany(
+                f"insert into embeddings values (?, cast(? as float[{dim}]))",  # noqa: S608
+                [(c.id, v) for c, v in zip(chunks, vectors, strict=True)],
+            )
     finally:
         con.close()
     os.replace(tmp, path)
@@ -81,7 +111,10 @@ def build_index(
     config: CorpusConfig,
     out: str | Path = DEFAULT_INDEX,
     max_chars: int = DEFAULT_MAX_CHARS,
+    embedder: Embedder | None = None,
+    embedding_library: str = "",
 ) -> tuple[Path, list[Chunk]]:
+    """Chunk the corpus and write the index; with an `embedder`, store a vector for every chunk too."""
     chunks = chunk_corpus(repo, config, max_chars)
     meta = {
         "source_repo": config.repo,
@@ -89,7 +122,15 @@ def build_index(
         "chunker_version": CHUNKER_VERSION,
         "max_chars": str(max_chars),
     }
-    return write_index(out, chunks, meta), chunks
+    vectors = None
+    if embedder is not None:
+        vectors = embedder.embed_documents([search_text(c) for c in chunks])
+        meta |= {
+            "embedding_model": embedder.name,
+            "embedding_dim": str(embedder.dim),
+            "embedding_library": embedding_library,
+        }
+    return write_index(out, chunks, meta, vectors), chunks
 
 
 def read_meta(path: str | Path) -> dict[str, str]:

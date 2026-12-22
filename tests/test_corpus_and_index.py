@@ -16,6 +16,8 @@ from retrieval.corpus import (
     select_paths,
 )
 from retrieval.index import IndexBuildError, build_index, read_chunks, read_meta, write_index
+from retrieval.search import Searcher
+from tests.fakes import WordHashEmbedder
 
 FILES = {
     "README.md": "# Warehouse\n\nA star schema.\n",
@@ -151,6 +153,22 @@ def test_building_twice_gives_the_same_chunks(repo, tmp_path):
     assert not (tmp_path / "a.duckdb.tmp").exists()
 
 
+def test_building_with_an_embedder_stores_vectors_and_names_the_model(repo, tmp_path):
+    fake = WordHashEmbedder()
+    out, chunks = build_index(
+        repo, config_for(repo), tmp_path / "v.duckdb", embedder=fake, embedding_library="fake 1"
+    )
+    meta = read_meta(out)
+    assert (meta["embedding_model"], meta["embedding_dim"], meta["embedding_library"]) == (
+        fake.name,
+        "64",
+        "fake 1",
+    )
+    hits = Searcher(out, fake).dense("DuckDB and dbt", 1)
+    assert hits[0].id == "docs/adr/0001-stack.md#decision"
+    assert "embedding_model" not in read_meta(build_index(repo, config_for(repo), tmp_path / "n.duckdb")[0])
+
+
 def chunk(**changes) -> Chunk:
     values = {
         "id": "a.md#x",
@@ -188,7 +206,8 @@ def test_command_builds_and_reports(repo, tmp_path, capsys):
         encoding="utf-8",
     )
     out = tmp_path / "index.duckdb"
-    assert main(["--repo", str(repo), "--config", str(config_file), "--out", str(out)]) == 0
+    args = ["--repo", str(repo), "--config", str(config_file), "--out", str(out), "--no-embeddings"]
+    assert main(args) == 0
     printed = capsys.readouterr().out
     assert "files    1" in printed and "chunks   1" in printed
     assert [c.path for c in read_chunks(out)] == ["README.md"]
@@ -197,7 +216,8 @@ def test_command_builds_and_reports(repo, tmp_path, capsys):
 def test_command_fails_cleanly_on_a_bad_commit(repo, tmp_path, capsys):
     config_file = tmp_path / "corpus.toml"
     config_file.write_text(f'repo = "x"\ncommit = "{"0" * 40}"\ninclude = ["*.md"]\n', encoding="utf-8")
-    assert main(["--repo", str(repo), "--config", str(config_file), "--out", str(tmp_path / "i.duckdb")]) == 1
+    args = ["--repo", str(repo), "--config", str(config_file), "--out", str(tmp_path / "i.duckdb")]
+    assert main([*args, "--no-embeddings"]) == 1
     assert "error:" in capsys.readouterr().err
     assert not (tmp_path / "i.duckdb").exists()
 

@@ -65,8 +65,8 @@ Chunk size and the context line are two of the things varied in §7.
 | R4 | Whole corpus in the prompt | upper bound on recall, and the cost to compare against |
 
 - BM25 is written by hand (a short function over tokenised chunks), for the same reason the agent loop was: to see what it does.
-- Embeddings are stored as an array column in a DuckDB file next to the chunks; search is a brute-force scan. A few hundred chunks do not need an index. The exact DuckDB array functions are to be checked against the installed version when this is built.
-- Where the embeddings come from is an open decision (§12).
+- Embeddings come from a small local model ([ADR 0004](../adr/0004-embeddings-from-a-small-local-model.md)) and are stored as a `FLOAT[384]` column in a DuckDB file next to the chunks; search is a brute-force scan with `array_cosine_similarity` (checked on DuckDB 2.0.1). A few hundred chunks do not need an index.
+- Whether questions get the query prefix this model family recommends is tried on the dev split in phase 2.
 - A reranker is out of scope for the first version (§13).
 
 ## 6. Answering
@@ -146,7 +146,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 - Embeddings: a fake embedder in tests (deterministic vectors), so the tests need no model and no network.
 - Answering: a scripted model in place of a provider, as in project 1; citation validation; abstention handling.
 - MCP: the in-process client above.
-- Retrieval metrics on the real index run in CI only if the embedding source allows it without a key (§12).
+- Retrieval metrics on the real index run in CI, with the model cached; they need no key ([ADR 0004](../adr/0004-embeddings-from-a-small-local-model.md)).
 
 ## 11. Phases and done criteria
 
@@ -171,7 +171,7 @@ Each becomes an ADR when settled.
 | --- | --- | --- |
 | ~~Where the code lives~~ | settled: its own repository ([ADR 0001](../adr/0001-a-separate-repository.md)) | one project per repository; work here cannot redeploy the demo |
 | ~~How code from the agent repository is used here~~ | settled: a dependency on pharmacy-sql-agent at a pinned commit ([ADR 0003](../adr/0003-depend-on-the-agent-repository-at-a-pinned-commit.md)) | one guard; a pin that says which agent was measured. The scripted test model is not in that package and is written here |
-| Where embeddings come from | a small model run locally | no key, no cost per run, and the retrieval metrics can run in CI. Cost: a larger dependency and a model download. The alternative is the embeddings route of an OpenAI-compatible endpoint, which keeps dependencies small but needs a key in CI or skips those tests. The library and model are chosen, and their behaviour on Windows checked, in phase 0 |
+| ~~Where embeddings come from~~ | settled: a small local model, `BAAI/bge-small-en-v1.5` through `fastembed` ([ADR 0004](../adr/0004-embeddings-from-a-small-local-model.md)) | no key, no cost, repeatable by anyone; checked on Windows before deciding |
 | Which MCP client is the "real client" | whichever the owner already uses | the protocol is the point, not the client |
 | Whether the SQL tools belong in the MCP server from the start | yes | they exist and are tested; a server with only search would not show tools of two kinds |
 | Budget cap for the answer runs | set in phase 4 from the measured tokens of R4, the most expensive variant | R4 sends the whole corpus on every question |

@@ -5,7 +5,7 @@ Technical detail: [specs/docs-retrieval-mcp.md](specs/docs-retrieval-mcp.md).
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Spec reviewed, open decisions settled, ADRs written | In progress: every open decision that blocks phase 1 is settled; the spec is still a draft the owner has not reviewed. Settled: the separate repository (ADR 0001), English only (ADR 0002) and a pinned dependency on the agent repository (ADR 0003; that repository's packaging change is merged, and installing it from git at commit `2d0e4d6` was checked), and embeddings from a small local model (ADR 0004). Open: which MCP client is the real one (phase 5), the budget cap (phase 4) |
-| 1 | Corpus pin, chunker, index script, tests | Done: at warehouse commit `c2ac17d` the index holds 266 chunks from 86 files; 32 tests. CI is written and has not run, because the repository is not on GitHub yet |
+| 1 | Corpus pin, chunker, index script, tests | Done: at warehouse commit `c2ac17d` the index holds 266 chunks from 86 files; 32 tests. The repository is public since 2026-12-22 and CI passes, including the index build from the pinned commit, which gives the same numbers on the runner |
 | 2 | BM25, embeddings, fusion, retrieval metrics | Not started |
 | 3 | Question set with gold chunks, dev and held-out | Not started |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | Not started |

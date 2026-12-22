@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.1",
     "fastembed>=0.10",
+    "pharmacy-sql-agent",
     "pyyaml>=6",
 ]
 
@@ -18,6 +19,9 @@ dev = [
 # Runs from its checkout: `uv sync` installs the dependencies only.
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+pharmacy-sql-agent = { git = "https://github.com/imam-db/pharmacy-sql-agent", rev = "2d0e4d68c6dedb809736b2865c662e58bbd3f657" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

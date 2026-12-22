@@ -4,8 +4,8 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from evals import retrieval_eval
-from evals.questions import (
+from doceval import retrieval_eval
+from doceval.questions import (
     CATEGORIES,
     QUESTIONS_PATH,
     QuestionError,

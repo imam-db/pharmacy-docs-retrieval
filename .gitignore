@@ -11,3 +11,6 @@ data/
 
 # Downloaded embedding models
 models/
+
+# Answer runs: reports and records of model calls, written by doceval.answer_eval
+runs/

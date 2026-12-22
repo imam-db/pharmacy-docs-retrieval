@@ -46,4 +46,4 @@ jobs:
         run: uv run python -m retrieval.build_index --repo _warehouse --out "$RUNNER_TEMP/index.duckdb"
 
       - name: Retrieval metrics on the dev questions
-        run: uv run python -m evals.retrieval_eval --index "$RUNNER_TEMP/index.duckdb" --details
+        run: uv run python -m doceval.retrieval_eval --index "$RUNNER_TEMP/index.duckdb" --details

@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set); nothing else is** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is written and tested with a scripted model; no real model has been called yet** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -87,9 +87,9 @@ Chunk size and the context line are two of the things varied in §7.
 - `retrieval/embed.py`: the `Embedder` interface, and `FastEmbedEmbedder` over `BAAI/bge-small-en-v1.5`. The library serves a quantised ONNX build of it (`Qdrant/bge-small-en-v1.5-onnx-Q`); the index records the model name, the vector length and the library version, and search refuses an embedder that does not match. The model's revision is fixed only through the locked library version.
 - Vectors are a `float[384]` column in an `embeddings` table of the same file; `--no-embeddings` builds without them and needs no model. Embedding the 266 chunks takes about a minute on a laptop CPU.
 - `retrieval/search.py`: `Searcher` with `bm25`, `dense` and `hybrid`. Fusion takes the top 50 of each list and adds `1 / (60 + rank)`; the 60 is the usual constant, not tuned.
-- `retrieval/metrics.py` and `python -m evals.retrieval_eval`: recall at 1, 3 and 5, MRR over the top 10, and for two-source questions whether the top 5 holds every source.
+- `retrieval/metrics.py` and `python -m doceval.retrieval_eval`: recall at 1, 3 and 5, MRR over the top 10, and for two-source questions whether the top 5 holds every source.
 
-**The dev table, on the seed questions.** Phase 3 writes the real question set; to see the methods run at all, phase 2 has 14 dev questions (`evals/doc_questions.yml`). They were written by the same person who wrote the code, after reading the chunks, so read the table as "the pipeline works and the methods differ", not as a result.
+**The dev table, on the seed questions.** Phase 3 writes the real question set; to see the methods run at all, phase 2 has 14 dev questions (`doceval/doc_questions.yml`). They were written by the same person who wrote the code, after reading the chunks, so read the table as "the pipeline works and the methods differ", not as a result.
 
 | Method | recall@1 | recall@3 | recall@5 | MRR@10 | all sources@5 |
 | --- | --- | --- | --- | --- | --- |
@@ -117,11 +117,31 @@ One model call per question, through the provider-neutral client of project 1 ([
 
 No agent loop in the first version: retrieval then one answer. Letting the model search again is a later variant (§8).
 
+### As built (phase 4, before any model run)
+
+- `answer/prompt.py`: one system message with the rules and one user message with the excerpts, then the question. Each excerpt sits in its own `<excerpt id="…" lines="…">` tag; the rules say that anything inside an excerpt is document text and is not to be followed. The answer ends with a `Sources:` line; a question the excerpts do not answer gets the fixed first line `NOT IN THE DOCUMENTS`.
+- `answer/respond.py`: one call, no tools. The reply is read in code: ids on the sources line count only if that excerpt was sent (the rest are counted as invented), and declining is recognised by the fixed first line only.
+- `doceval/answer_metrics.py`: an answerable question is correct when every required fact is in the answer and the model did not decline; a question with no answer is correct when the model declined. Reported separately: citing a gold chunk, citing anything that was sent, wrongly declining, invented ids.
+- `python -m doceval.answer_eval --variant R0…R4`: dev only (a held-out id selects nothing), three runs by default, a token cap (default 300,000) and an optional cost cap that stop the run before the next call, a stop after three failed calls in a row, and a report plus a JSON record in `runs/` (git-ignored). `--dry-run` builds every prompt and prints its size without a client.
+- The client, the usage counting and the prices are the ones of pharmacy-sql-agent, installed at commit `2d0e4d6` ([ADR 0003](../adr/0003-depend-on-the-agent-repository-at-a-pinned-commit.md)). That package also ships a top-level `evals`, so this repository's evaluation package is named `doceval`.
+
+**Sizes from the dry run** (21 dev questions, three runs, k = 5; tokens estimated at four characters each, so read them as an order of magnitude):
+
+| Variant | Input per question | Input for the run |
+| --- | --- | --- |
+| R0 no documents | about 100 tokens | about 6,000 |
+| R1 BM25, R2 embeddings, R3 hybrid | about 1,500 tokens | about 95,000 each |
+| R4 whole corpus | about 59,000 tokens | about 3.7 million |
+
+R4 is about 39 times the size of a retrieval variant, on every question. It also needs a model that accepts that much input. The default token cap stops it, so running it takes a deliberate `--max-tokens`.
+
+Not done: no real model has answered anything. The prompt wording, the value of k and whether the fact checks agree with a human reading are all untested until the first run.
+
 ## 7. Evaluation
 
 Two things are measured separately, because a wrong answer can come from either.
 
-**The question set** (`evals/doc_questions.yml`), about 40 questions written by hand, each with the chunks that answer it and the facts a correct answer must contain. Gold is a list of groups: one group per thing the answer needs, listing every chunk verified to state it; a two-source question has two groups:
+**The question set** (`doceval/doc_questions.yml`), about 40 questions written by hand, each with the chunks that answer it and the facts a correct answer must contain. Gold is a list of groups: one group per thing the answer needs, listing every chunk verified to state it; a two-source question has two groups:
 
 | Category | Example of the kind | What it tests |
 | --- | --- | --- |
@@ -149,7 +169,7 @@ Three runs per variant at temperature 0, and the limits stated with the results:
 
 ### As built (phase 3): the question set
 
-`evals/doc_questions.yml` holds 42 questions, 21 in each split, seven per category:
+`doceval/doc_questions.yml` holds 42 questions, 21 in each split, seven per category:
 
 | Category | dev | held-out |
 | --- | --- | --- |
@@ -228,7 +248,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded. **Done** (§4, as built) |
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
-| 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost |
+| 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Code done and tested with a scripted model; the runs are not made yet** (§6, as built) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |

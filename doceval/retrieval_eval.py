@@ -1,6 +1,6 @@
 """Measure the retrieval methods on the dev questions (spec §7). No model call, no key, no cost.
 
-uv run python -m evals.retrieval_eval [--index data/index.duckdb] [--details] [--pool]
+uv run python -m doceval.retrieval_eval [--index data/index.duckdb] [--details] [--pool]
 
 Only the dev split can be run here. The held-out split is run once, at the end (spec §11, phase 6).
 """
@@ -12,7 +12,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from evals.questions import (
+from doceval.questions import (
     NOT_IN_DOCUMENTS,
     QUESTIONS_PATH,
     DocQuestion,

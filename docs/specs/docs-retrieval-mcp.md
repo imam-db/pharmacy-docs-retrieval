@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is prepared: variant H and the held-out commands are written and tested with scripted models; no model has been called for them** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is half done: variant H was run on the agent's dev questions; the held-out run of this repository's questions is not made yet** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -274,7 +274,39 @@ The prompt D carries is 1,700 tokens larger than H's, out of about 17,500 a ques
 
 **A check without a model**: five rules the agent needs were searched for in the real index. Four bring the dbt description or the model that states the rule into the top three (voided sales, the -1 date key, the stock snapshot, the central warehouse). The fifth, which month "last month" is, brings nothing useful, as expected.
 
-Not done: no model has run H, and nothing was run on a held-out question.
+### Results on dev (phase 6): variant H
+
+Run on 2026-12-22 with `deepseek-v4.1-flash-1017`: the 14 dev questions of the agent's hard set, three runs, hybrid search. 42 questions, 1.31 million tokens, 0.065. D and F are project 1's saved dev runs of 2026-12-21 with the same model and the same questions; they were not run again.
+
+| Variant | Correct | Per run | Tool calls per question | … of which searches | Tokens per question |
+| --- | --- | --- | --- | --- | --- |
+| D, everything in the prompt | 42 of 42 | 14, 14, 14 | 3.6 | – | about 17,700 |
+| F, names and types | 36 of 42 | 12, 13, 11 | 6.1 | – | about 17,300 |
+| **H, names and types plus search** | **32 of 42** | 9, 12, 11 | 6.8 | 2.9 | about 31,200 |
+
+**H is worse than F and costs almost twice as much.** The expectation in this section was that H would land between F and D. It did not: giving the agent a search tool lost four answers against giving it nothing. The differences of one or two answers between runs are within run-to-run variation, as project 1 found; what stands is that H is not better than F and is far from D.
+
+**What search did help.** One question about a history table went from 1 of 3 in F to 3 of 3 in H, and one about the stock snapshot from 0 of 3 to 1 of 3. In both the agent searched for the table and read its dbt description.
+
+**The ten wrong answers, read one by one in the traces:**
+
+| How it went wrong | Answers | What happened |
+| --- | --- | --- |
+| Searches used up the tool calls | 3 | The agent has 8 tool calls a question and searches count. It searched three or four times, some for a convention that is written nowhere ("what is this month"), and reached the cap before its final query |
+| A retrieved document supplied a rule the question did not ask for | 3 | The same question in all three runs. Search returned the warehouse's own supplier-performance analysis, which leaves out the opening-stock orders of December 2024. The agent adopted that exclusion and said so in its assumptions. The gold query does not exclude them |
+| Right number, answer query not in the asked form | 2 | The agent stated the right percentage in its text, but its final query returned the two monthly totals, or seven columns, where the gold is one number |
+| The rule is not in the documents | 1 | "Last month" taken as December and not November. That rule is one of the agent's hand-written notes; the warehouse's documents do not state it, as expected |
+| A reasoning mistake unrelated to search | 1 | Two complete weeks counted where there are three |
+
+**What this says, and what it does not.**
+
+- **The documents were found; that was not the problem.** No failure came from a search that returned nothing relevant about a table. Retrieval quality, as measured in phase 3, is not what limits H.
+- **Search competes with the work for a fixed budget.** Three failures are the tool-call cap, which was set in project 1 for an agent that had no search tool. H was run with the same cap on purpose, so that only one thing differs from F. A higher cap would likely recover some of these, at a higher cost still; that was not tried.
+- **Retrieved text is not neutral.** The three answers lost to the analysis document are the most instructive result here: the excerpt was relevant, correct, and about a different question. In D the documentation in the prompt is the table and column descriptions, written to be general. A search over everything also returns documents that record one analyst's choices.
+- **On a schema this small, putting the documentation in the prompt wins on every measure**: D is more accurate, uses about half the tokens and half the tool calls. This is the measured answer to "at what size would this change": not at 12 tables and about 3,000 tokens of documentation.
+- Limits: 14 questions, one model, one prompt for the search tool, written once and not tuned. D and F were measured a day earlier. A better instruction for when to search, or search restricted to the dbt descriptions, might change the picture; neither was tried, and trying them on these same questions would be tuning on them.
+
+Not done: nothing was run on a held-out question.
 
 ## 9. MCP server
 
@@ -355,7 +387,7 @@ What this does not show: one client, one machine, Windows. No other client (Clau
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client. **Done**: called from Claude Code (§9, as built) |
-| 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits. **Code written and tested with scripted models; no run made yet** (§8, as built) |
+| 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits. **Variant H run on dev (32 of 42, below F and D); the held-out run is not made yet** (§8, results) |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |
 
 Each phase updates `CHANGELOG.md` and the roadmap.

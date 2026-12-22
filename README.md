@@ -18,6 +18,18 @@ uv run pytest
 
 This is the second of three study projects. The first is the text-to-SQL agent, with its evaluation and a live demo at [warehouse.vvizh.com/pharmacy/agent/](https://warehouse.vvizh.com/pharmacy/agent/).
 
+## Does retrieval help the SQL agent? (variant H)
+
+Project 1's best variant put the documentation of all 12 tables in the prompt. Variant H gives the agent table and column names only, plus a `search_docs` tool over the warehouse's documents. On the 14 development questions of the agent's hard set, three runs each:
+
+| What the agent is given | Correct | Tokens per question |
+| --- | --- | --- |
+| D: all documentation in the prompt | 42 of 42 | about 17,700 |
+| F: names and types only | 36 of 42 | about 17,300 |
+| H: names and types, plus search | 32 of 42 | about 31,200 |
+
+Search made the agent worse than giving it nothing, and almost twice as expensive. The documents were found; the failures came from elsewhere: searches used up the agent's tool calls, and one retrieved analysis document supplied a rule the question had not asked for, which the agent then applied in all three runs. On a schema this small the documentation belongs in the prompt. Development questions only, one model, D and F measured a day earlier; details and limits in the [spec, §8](docs/specs/docs-retrieval-mcp.md).
+
 ## The MCP server
 
 `python -m docs_mcp` is an MCP server over stdio with five read-only tools: `search_docs` and `read_chunk` over the documents, and `list_tables`, `describe_table` and `run_sql` over the warehouse file, which are the tools of pharmacy-sql-agent behind its own guard. A client starts it; it is not a web service and opens no port.

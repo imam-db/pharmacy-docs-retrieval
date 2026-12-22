@@ -292,6 +292,15 @@ def test_the_agent_command(db, index, tmp_path, capsys):
     )
 
 
+def test_the_default_warehouse_is_the_checkout_next_to_this_one_not_a_path_inside_the_environment():
+    # The first real run stopped here: the agent package's own default resolves inside site-packages.
+    assert agent_eval.DEFAULT_DB.parts[-3:] == ("pharmacy-warehouse", "data", "pharmacy.duckdb")
+    assert (
+        agent_eval.DEFAULT_DB.parent.parent.parent == Path(agent_eval.__file__).resolve().parent.parent.parent
+    )
+    assert "site-packages" not in agent_eval.DEFAULT_DB.parts and ".venv" not in agent_eval.DEFAULT_DB.parts
+
+
 # ---------------------------------------------------------------- the held-out split is run once
 
 

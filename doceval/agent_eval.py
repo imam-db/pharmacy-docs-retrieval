@@ -23,7 +23,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from agent.__main__ import DEFAULT_DB, prices_from_env
+from agent.__main__ import prices_from_env
 from agent.guard import Warehouse
 from agent.llm import LLMClient, LLMError, OpenAICompatClient
 from agent.loop import MAX_TOOL_CALLS, TOKEN_BUDGET, run_agent
@@ -48,6 +48,8 @@ DEFAULT_RUNS = 3
 DEFAULT_MAX_TOKENS = 1_500_000
 CHARS_PER_TOKEN = 4
 RUNS_DIR = Path("runs")
+# The agent package has a default too, but installed as a dependency it points inside the environment.
+DEFAULT_DB = Path(__file__).resolve().parent.parent.parent / "pharmacy-warehouse" / "data" / "pharmacy.duckdb"
 
 
 class SplitError(Exception):

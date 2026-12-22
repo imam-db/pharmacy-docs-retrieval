@@ -1,0 +1,22 @@
+# The corpus: which files of pharmacy-warehouse are indexed, and at which commit (spec §3).
+# Files are read from git at this commit, never from the working tree, so the index is reproducible.
+repo = "https://github.com/imam-db/pharmacy-warehouse"
+commit = "c2ac17dc8c08f67e95552fb8c753310f77588c00"
+
+# `*` stays inside one directory; `**/` crosses directories.
+include = [
+    "*.md",
+    "docs/**/*.md",
+    "analysis/*.md",
+    "analysis/**/*.sql",
+    "oltp/*.sql",
+    "warehouse/**/*.sql",
+    "warehouse/**/*.yml",
+]
+
+exclude = [
+    "docs/adr/template.md",   # an empty form, not a decision
+    "CLAUDE.md",              # instructions to a coding assistant, not a description of the warehouse
+    "analysis/results/**",    # query output, not documents
+    "warehouse/profiles.yml", # connection settings
+]

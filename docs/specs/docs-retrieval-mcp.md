@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed; nothing is built** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phase 1 is built (corpus, chunker, index); nothing else is** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -35,8 +35,8 @@ The honest limit: with a few hundred chunks, most retrieval methods will look go
 ## 3. Corpus
 
 - Source: the `pharmacy-warehouse` repository at **one pinned commit**, recorded in the index. The index is rebuilt by a script; it is never edited by hand.
-- Included: Markdown under the repo root and `docs/`, dbt YAML and SQL under `warehouse/`, SQL under `analysis/`.
-- Excluded: data files, query results, lock files, CI configuration, and anything not tracked by git.
+- Included: Markdown under the repo root and `docs/`, dbt YAML and SQL under `warehouse/`, SQL under `analysis/` and `oltp/`. The exact patterns are in `corpus.toml`.
+- Excluded: data files, query results (`analysis/results/`), lock files, CI configuration, connection settings, the empty ADR template, the repository's `CLAUDE.md` (instructions to a coding assistant, not a description of the warehouse), and anything not tracked by git.
 - **Never indexed: the agent repository, and any `evals/` directory, there or here.** The held-out questions and their gold SQL must not reach a prompt (the rule from project 1). The indexer takes an explicit list of source roots inside the warehouse repository and has a test that fails if a path outside them, or under an `evals/` directory, appears in the index.
 - The documents are the repository owner's own, already public. Retrieved text is still treated as data: see §9.
 
@@ -53,6 +53,17 @@ By structure, not by character count, so a citation points at something a person
 Each chunk stores: an id, the path, the anchor or name, the line range, the commit, the text, and a short context line that is put in front of the text when it is embedded ("ADR 0004 › Decision"). Sections longer than a limit are split on paragraphs and keep the same anchor with a part number.
 
 Chunk size and the context line are two of the things varied in §7.
+
+### As built (phase 1)
+
+- `corpus.toml` pins the commit and lists the include and exclude patterns. Files are read with `git show <commit>:<path>`, never from the working tree, so an edited or newer checkout gives the same index.
+- The rule against `evals/` is in code, not in the configuration: no include pattern can select a path under a directory of that name, and the index writer refuses such a chunk a second time.
+- A chunk id is the path, then `#anchor` for a section or a named item, then `~n` for part n of several. Anchors follow GitHub's heading slugs, with `-1`, `-2` for repeats, so an id can be turned into a link.
+- The limit is 1,800 characters, chosen because the embedding model reads at most 512 tokens; whether that is the right size is for §7 to show. Long pieces are cut on blank lines, then on line ends, never inside a line.
+- A heading with nothing under it but subsections gives no chunk; its title is kept in the context line of the sections below it.
+- The index is `data/index.duckdb`: a `chunks` table and a `meta` table with the source commit, the chunker version and the limit. It is written to a temporary file and swapped in, so a failed build leaves the old index in place.
+- At the pinned commit `c2ac17d`: 86 files, 266 chunks (127 Markdown sections, 40 dbt items, 98 pieces of SQL, 1 other YAML), about 212,000 characters, median chunk 652 characters. `oltp/schema.sql` is the longest file, at 13 parts.
+- Known weakness: SQL is cut on blank lines, not on statements or CTEs, so a part of a long model can start in the middle of a query. It is measured before it is changed.
 
 ## 5. Retrieval methods compared
 
@@ -153,7 +164,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | Phase | Scope | Done when |
 | --- | --- | --- |
 | 0 | This spec reviewed, open decisions settled, ADRs written | the decisions in §12 each have an ADR |
-| 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded |
+| 1 | Corpus pin, chunker, index script, tests | the index builds from the pinned commit and the chunk count is recorded. **Done** (§4, as built) |
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost |

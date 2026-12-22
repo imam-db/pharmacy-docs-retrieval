@@ -1,6 +1,22 @@
 # pharmacy-docs-retrieval
 
-Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, grounded answers, and an MCP server. Full spec: `docs/specs/docs-retrieval-mcp.md` (a draft); phase status: `docs/roadmap.md`. Nothing is built yet, so there are no commands.
+Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, grounded answers, and an MCP server. Full spec: `docs/specs/docs-retrieval-mcp.md` (a draft); phase status: `docs/roadmap.md`.
+
+## Commands
+
+- `uv sync` — install dependencies
+- `uv run python -m retrieval.build_index [--repo ../pharmacy-warehouse] [--out data/index.duckdb] [--max-chars N]` — build the index from the commit pinned in `corpus.toml`; needs a clone of the warehouse that has that commit; no network, no model
+- `uv run pytest` — unit tests; they build small git repositories in a temporary directory and need only `git`
+- `uv run ruff check .` and `uv run ruff format .`
+
+## Structure
+
+- `corpus.toml` — the pinned warehouse commit and the include and exclude patterns; moving the pin changes the index and every number measured on it
+- `retrieval/corpus.py` — lists and reads files with `git` at the pinned commit; `FORBIDDEN_DIRS` is the rule that `evals/` is never indexed
+- `retrieval/chunker.py` — Markdown sections, dbt YAML items, SQL files; `split_long` for anything over the limit; bump `CHUNKER_VERSION` when the cutting changes
+- `retrieval/index.py` — the DuckDB index (`chunks`, `meta`); `retrieval/build_index.py` — the command
+- `data/` — the built index; git-ignored, rebuilt by the command, never edited
+- `tests/` — pytest
 
 ## Principles
 

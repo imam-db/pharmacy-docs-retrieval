@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Tests
+        run: uv run pytest -q
+
+      # The real corpus: clone the warehouse with history, then build the index at the pinned commit.
+      - uses: actions/checkout@v4
+        with:
+          repository: imam-db/pharmacy-warehouse
+          path: _warehouse
+          fetch-depth: 0
+
+      - name: Build the index from the pinned commit
+        run: uv run python -m retrieval.build_index --repo _warehouse --out "$RUNNER_TEMP/index.duckdb"

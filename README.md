@@ -2,7 +2,7 @@
 
 Search over the documents of [pharmacy-warehouse](https://github.com/imam-db/pharmacy-warehouse) (its ADRs, spec, dbt descriptions and SQL), answers that cite their source, and an MCP server that offers the search and the SQL tools of [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent) to any MCP client.
 
-**Status: phase 3 of 7.** The documents are read at a pinned commit, cut into chunks and indexed, and can be searched three ways: by words (BM25), by meaning (a small local embedding model) and by both merged. There are 42 hand-written questions with verified answers, half of them held out; retrieval is measured on the dev half ([the table](docs/specs/docs-retrieval-mcp.md#as-built-phase-3-the-question-set)). First answer results exist for the development questions only (17 with an answer): no documents 0% correct, BM25 94%, embeddings 90%, hybrid 100%, the whole corpus in the prompt 100% at 40 times the input. Every miss was a refusal, not an invented answer. These are development numbers on a small set, not the final result; the held-out run is not done. The MCP server is not built.
+**Status: phase 3 of 7.** The documents are read at a pinned commit, cut into chunks and indexed, and can be searched three ways: by words (BM25), by meaning (a small local embedding model) and by both merged. There are 42 hand-written questions with verified answers, half of them held out; retrieval is measured on the dev half ([the table](docs/specs/docs-retrieval-mcp.md#as-built-phase-3-the-question-set)). First answer results exist for the development questions only (17 with an answer): no documents 0% correct, BM25 94%, embeddings 90%, hybrid 100%, the whole corpus in the prompt 100% at 40 times the input. Every miss was a refusal, not an invented answer. These are development numbers on a small set, not the final result; the held-out run is not done. The MCP server is built and tested over stdio; see below.
 
 ```
 uv sync
@@ -17,3 +17,21 @@ uv run pytest
 - Why decisions were made: [docs/adr/](docs/adr/README.md)
 
 This is the second of three study projects. The first is the text-to-SQL agent, with its evaluation and a live demo at [warehouse.vvizh.com/pharmacy/agent/](https://warehouse.vvizh.com/pharmacy/agent/).
+
+## The MCP server
+
+`python -m docs_mcp` is an MCP server over stdio with five read-only tools: `search_docs` and `read_chunk` over the documents, and `list_tables`, `describe_table` and `run_sql` over the warehouse file, which are the tools of pharmacy-sql-agent behind its own guard. A client starts it; it is not a web service and opens no port.
+
+It needs the index (`uv run python -m retrieval.build_index`). The SQL tools also need the warehouse file, at `../pharmacy-warehouse/data/pharmacy.duckdb` or wherever `PHARMACY_DUCKDB_PATH` points; without it the server offers the document tools only.
+
+```
+uv run python -m docs_mcp --check
+```
+
+prints what would be served and exits. To connect a client, give it this command, with the path of this checkout:
+
+```
+uv run --directory /path/to/pharmacy-docs-retrieval python -m docs_mcp
+```
+
+Every tool was called over real stdio, in the tests and by hand on the real index ([spec §9](docs/specs/docs-retrieval-mcp.md)). So far only by the client of the same SDK the server is built on; a client written elsewhere has not been connected yet.

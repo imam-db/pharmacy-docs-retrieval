@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "duckdb>=2.0.1",
     "fastembed>=0.10",
+    "mcp>=2.4.0",
     "pharmacy-sql-agent",
     "pyyaml>=6",
 ]

@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times)** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5: the MCP server is built and every tool was called over real stdio by the SDK's own client; no client written by someone else has connected yet** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -272,6 +272,33 @@ A server over **stdio**, started by the client as a local process. No network tr
 - The MCP library is the official Python SDK; its current API is to be read from its documentation when this phase starts, not written from memory.
 - Tested two ways: an in-process client in pytest that lists the tools and calls each one, and by hand from one real MCP client, with what was asked and what came back recorded in the README.
 
+### As built (phase 5)
+
+- `docs_mcp/server.py` builds the server with the official Python SDK, `mcp` 2.4.0. Its API was read from the installed package: version 2 renamed `FastMCP` to `MCPServer` and has one `Client` class that connects in process, over stdio or over HTTP.
+- `python -m docs_mcp` serves it over stdio. stdout carries the protocol only; the one-line summary and every error go to stderr. `--check` prints the summary and exits.
+- The five tools are as in the table above. All are marked read-only. Each returns one JSON text block; a failure comes back with `is_error` set and a message the client can read.
+- **The SQL tools are optional at start.** Without a warehouse file (`--warehouse`, else `PHARMACY_DUCKDB_PATH`, else `../pharmacy-warehouse/data/pharmacy.duckdb`) the server says so on stderr and offers the two document tools only, so a client never sees a tool it cannot call.
+- **Limits**: `k` is clamped to 1 to 10; a query over 500 characters, an id over 300, a table name over 100 and a statement over 10,000 are refused before anything runs. The row limit and timeout of `run_sql` are the agent's.
+- `read_chunk` looks the id up in the list of chunks read from the index. No path is built or opened from it; `../../.env`, an absolute path and a real file name all get the same "no excerpt has that id".
+- One request runs at a time (a lock), because the index and the warehouse are each one DuckDB connection.
+- The embedding model is loaded at start, not at the first call. Connecting took about 5 seconds on the laptop; a search after that 0.07 seconds.
+
+**Tests** (23, in `tests/test_mcp.py`): the in-process client lists and calls every tool; limits; seven ids that are paths; a document that says to ignore instructions and drop a table is returned as text and the table is still there; six statements the agent's guard must refuse (a write, the `raw` schema, two statements, reading a file, attaching a file, an insert); and one test that starts the server as a real process and calls all five tools over stdio.
+
+**Called by hand over stdio on the real index and warehouse** (hybrid search, 266 chunks, protocol version 2026-07-28), with the SDK's client in a separate process:
+
+| Call | Came back |
+| --- | --- |
+| `search_docs`, the dev paraphrase question, k = 3 | 3 excerpts in 0.07 s; the gold chunk `fct_sales_line.sql~1` at rank 2 |
+| `read_chunk` on the first id | the chunk, with the excerpt before and after it in the same file |
+| `list_tables` | the 12 marts tables with kind and summary |
+| `describe_table`, `dim_member` | columns, descriptions and sampled values |
+| `run_sql`, a count of branches | one row, 9 |
+| `run_sql` on `raw.sale` | error: only the marts schema may be queried |
+| `read_chunk` with a path to an `.env` file | error: no excerpt has that id |
+
+**Not done.** The done criterion says a real client. The client above speaks the real protocol from another process, but it comes from the same SDK as the server, so it cannot show a disagreement between the SDK and other clients. A client written by someone else (Claude Code or Claude Desktop) has not connected yet; that needs a change to the owner's own client configuration.
+
 ## 10. Testing
 
 - Chunker: fixed small Markdown, YAML and SQL inputs with expected chunks, anchors and line ranges.
@@ -291,7 +318,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
-| 5 | MCP server and its tests; one real client | every tool was called from a real client |
+| 5 | MCP server and its tests; one real client | every tool was called from a real client. **Built and called over stdio by the SDK's client; a client written elsewhere has not connected yet** (§9, as built) |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |
 

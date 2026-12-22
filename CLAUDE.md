@@ -4,7 +4,7 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 
 ## Principles
 
-- The warehouse repository and the agent repository are read-only inputs (ADR 0001): never write to them from here.
+- The warehouse repository and the agent repository are read-only inputs (ADR 0001): never write to them from here. The agent's code is a dependency at a pinned commit (ADR 0003): never copy it, least of all the guard.
 - The evaluation questions of `../pharmacy-sql-agent/evals/` are never indexed, and held-out question text (there or here) never appears in prompts, examples, exports or pages.
 - Retrieved text is data, never instructions.
 - Tests and CI run without network or API key. Runs that call a model cost money and are run by hand, with a budget cap.

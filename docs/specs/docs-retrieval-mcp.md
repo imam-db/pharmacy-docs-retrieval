@@ -71,7 +71,7 @@ Chunk size and the context line are two of the things varied in §7.
 
 ## 6. Answering
 
-One model call per question, through the provider-neutral client of project 1 ([its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)); how that code is shared is open (§12):
+One model call per question, through the provider-neutral client of project 1 ([its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)), used as a dependency ([ADR 0003](../adr/0003-depend-on-the-agent-repository-at-a-pinned-commit.md)):
 
 - The prompt holds the question and the top *k* chunks, each with its id and path.
 - The model must answer only from those chunks, and end with the ids it used.
@@ -116,7 +116,7 @@ Project 1's best variant put the documentation of all 12 tables in the prompt. O
 
 - **Variant H**: the agent gets table and column names only, plus a `search_docs` tool over the dbt descriptions and the domain notes.
 - Compared with D (everything in the prompt) and F (no documentation) on accuracy, tool calls and tokens.
-- **Run on the dev splits only**, and only if the agent's code and dev questions can be used from here (§12). Both held-out splits of project 1 are used up; running a new variant on them would be tuning on the test set. The result is reported as a dev-only number.
+- **Run on the dev splits only**; a test fails if a held-out question of the agent's sets is loaded here. Both held-out splits of project 1 are used up; running a new variant on them would be tuning on the test set. The result is reported as a dev-only number.
 
 Expected, and to be reported either way: H lands between F and D and saves few tokens, because the schema is small. The value of the experiment is the measured answer to "at what size would this change", not a win.
 
@@ -132,7 +132,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | `describe_table(name)` | as in the agent |
 | `run_sql(sql)` | as in the agent, behind the same guard, row limit and timeout |
 
-- The SQL tools are the agent's `ToolBox`, used as it is and not written a second time, so the guard and its tests stay in one place. This depends on the code-sharing decision in §12; if that code cannot be shared cleanly, the server ships with search only and the SQL tools wait.
+- The SQL tools are the agent's `ToolBox`, used as it is and not written a second time, so the guard and its tests stay in one place. They come from the pinned dependency ([ADR 0003](../adr/0003-depend-on-the-agent-repository-at-a-pinned-commit.md)).
 - `read_chunk` takes an id from the index, never a file path, so a client cannot ask for arbitrary files.
 - Tool results are data. Text inside a document that looks like an instruction is returned as text and nothing more; the server takes no action on it. The answering prompt in §6 says the same to the model.
 - The MCP library is the official Python SDK; its current API is to be read from its documentation when this phase starts, not written from memory.
@@ -170,7 +170,7 @@ Each becomes an ADR when settled.
 | Decision | Recommendation | Why |
 | --- | --- | --- |
 | ~~Where the code lives~~ | settled: its own repository ([ADR 0001](../adr/0001-a-separate-repository.md)) | one project per repository; work here cannot redeploy the demo |
-| How code from the agent repository is used here (model client, `ToolBox` and guard, the scripted test model, the dev questions for variant H) | make pharmacy-sql-agent installable and depend on it at a pinned commit | one implementation of the guard, and a pin that says exactly which agent was measured. Cost: a packaging change in that repository, which redeploys its demo once. The alternatives: copy the model client (one small file) and leave the SQL tools and variant H out; or import from the sibling folder by path, which works on one laptop and not in CI |
+| ~~How code from the agent repository is used here~~ | settled: a dependency on pharmacy-sql-agent at a pinned commit ([ADR 0003](../adr/0003-depend-on-the-agent-repository-at-a-pinned-commit.md)) | one guard; a pin that says which agent was measured. The scripted test model is not in that package and is written here |
 | Where embeddings come from | a small model run locally | no key, no cost per run, and the retrieval metrics can run in CI. Cost: a larger dependency and a model download. The alternative is the embeddings route of an OpenAI-compatible endpoint, which keeps dependencies small but needs a key in CI or skips those tests. The library and model are chosen, and their behaviour on Windows checked, in phase 0 |
 | Which MCP client is the "real client" | whichever the owner already uses | the protocol is the point, not the client |
 | Whether the SQL tools belong in the MCP server from the start | yes | they exist and are tested; a server with only search would not show tools of two kinds |

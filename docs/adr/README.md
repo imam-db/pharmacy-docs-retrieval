@@ -6,3 +6,4 @@ Notes on **why** big decisions were made. An accepted ADR is not edited; if a de
 | --- | --- | --- | --- |
 | [0001](0001-a-separate-repository.md) | A separate repository, next to the warehouse and the agent | Accepted | 2026-12-22 |
 | [0002](0002-english-only.md) | Code, docs and commit messages in English | Accepted | 2026-12-22 |
+| [0003](0003-depend-on-the-agent-repository-at-a-pinned-commit.md) | Depend on the agent repository at a pinned commit | Accepted | 2026-12-22 |

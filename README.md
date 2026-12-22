@@ -28,7 +28,7 @@ It needs the index (`uv run python -m retrieval.build_index`). The SQL tools als
 uv run python -m docs_mcp --check
 ```
 
-prints what would be served and exits. To connect a client, give it this command, with the path of this checkout:
+prints what would be served and exits. Claude Code reads `.mcp.json` in this folder and offers the server, after asking, when a session is opened here. To connect another client, give it this command, with the path of this checkout:
 
 ```
 uv run --directory /path/to/pharmacy-docs-retrieval python -m docs_mcp

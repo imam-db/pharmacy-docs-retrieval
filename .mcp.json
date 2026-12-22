@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pharmacy-docs": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "docs_mcp"]
+    }
+  }
+}

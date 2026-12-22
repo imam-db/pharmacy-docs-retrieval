@@ -28,6 +28,7 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 - Read the answers before trusting a score. The first real run misread 10 of 252 replies because the model varied the form (spec §6); a new model will vary it differently
 - `docs_mcp/server.py` — the MCP server and its five tools; `docs_mcp/__main__.py` — starts it over stdio. Never print to stdout there: stdout is the protocol. The SQL tools are the agent's `ToolBox`; do not copy the guard or add a query path beside it
 - The MCP SDK is version 2 (`MCPServer`, `Client`); version 1 names such as `FastMCP` do not exist. Read the installed package, not memory
+- `.mcp.json` — registers the server for Claude Code sessions opened in this folder; it starts with `uv run python -m docs_mcp` from the repository root
 - `data/` — the built index; `models/` — the downloaded embedding model; both git-ignored, rebuilt or re-downloaded, never edited
 - `tests/` — pytest
 

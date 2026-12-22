@@ -1,0 +1,1715 @@
+{
+  "schema_version": "1.0",
+  "evaluated_on": "2026-12-22",
+  "evaluated_at_commit": "1640ee6",
+  "model": "deepseek-v4.1-flash-1017",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "warehouse_commit": "c2ac17dc8c08f67e95552fb8c753310f77588c00",
+  "k": 5,
+  "corpus": {
+    "repo": "https://github.com/imam-db/pharmacy-warehouse",
+    "files": 86,
+    "chunks": 266,
+    "characters": 211975,
+    "by_kind": [
+      {
+        "kind": "dbt",
+        "files": 6,
+        "chunks": 40
+      },
+      {
+        "kind": "markdown",
+        "files": 16,
+        "chunks": 127
+      },
+      {
+        "kind": "sql",
+        "files": 63,
+        "chunks": 98
+      },
+      {
+        "kind": "yaml",
+        "files": 1,
+        "chunks": 1
+      }
+    ]
+  },
+  "question_set": {
+    "questions": 42,
+    "dev": {
+      "answerable": 17,
+      "unanswerable": 4
+    },
+    "test": {
+      "answerable": 18,
+      "unanswerable": 3
+    },
+    "categories": [
+      "lookup",
+      "why",
+      "how",
+      "paraphrase",
+      "two_sources",
+      "not_in_documents"
+    ]
+  },
+  "methods": [
+    {
+      "name": "R1",
+      "label": "BM25",
+      "description": "Ranks excerpts by the words they share with the question."
+    },
+    {
+      "name": "R2",
+      "label": "Embeddings",
+      "description": "Ranks excerpts by closeness of meaning, with a small embedding model that runs locally."
+    },
+    {
+      "name": "R3",
+      "label": "Hybrid",
+      "description": "Merges the two rankings by rank (reciprocal rank fusion)."
+    }
+  ],
+  "variants": [
+    {
+      "name": "R0",
+      "label": "No documents",
+      "retrieval": "none",
+      "description": "The question alone. Shows what the model knows without the documents."
+    },
+    {
+      "name": "R1",
+      "label": "Five excerpts by BM25",
+      "retrieval": "bm25",
+      "description": "The five best excerpts by shared words."
+    },
+    {
+      "name": "R2",
+      "label": "Five excerpts by embeddings",
+      "retrieval": "dense",
+      "description": "The five best excerpts by meaning."
+    },
+    {
+      "name": "R3",
+      "label": "Five excerpts by both, merged",
+      "retrieval": "hybrid",
+      "description": "The five best excerpts of the merged ranking."
+    },
+    {
+      "name": "R4",
+      "label": "The whole corpus",
+      "retrieval": "all",
+      "description": "Every excerpt in the prompt, no search. One run."
+    }
+  ],
+  "retrieval": [
+    {
+      "split": "dev",
+      "method": "R1",
+      "query_prefix": false,
+      "used_for_answers": true,
+      "questions": 17,
+      "recall_at_1": 0.65,
+      "recall_at_3": 0.94,
+      "recall_at_5": 0.94,
+      "mrr_at_10": 0.78,
+      "all_sources_at_5": {
+        "questions": 3,
+        "found": 3
+      },
+      "ranks": {
+        "dev-01": 1,
+        "dev-02": 1,
+        "dev-03": 1,
+        "dev-04": 1,
+        "dev-05": 3,
+        "dev-06": 1,
+        "dev-07": 1,
+        "dev-08": 2,
+        "dev-09": 2,
+        "dev-10": 2,
+        "dev-11": 2,
+        "dev-12": null,
+        "dev-13": 1,
+        "dev-14": 1,
+        "dev-15": 1,
+        "dev-16": 1,
+        "dev-17": 1
+      }
+    },
+    {
+      "split": "dev",
+      "method": "R2",
+      "query_prefix": false,
+      "used_for_answers": false,
+      "questions": 17,
+      "recall_at_1": 0.53,
+      "recall_at_3": 0.94,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.72,
+      "all_sources_at_5": {
+        "questions": 3,
+        "found": 0
+      },
+      "ranks": {
+        "dev-01": 1,
+        "dev-02": 1,
+        "dev-03": 1,
+        "dev-04": 1,
+        "dev-05": 1,
+        "dev-06": 2,
+        "dev-07": 1,
+        "dev-08": 1,
+        "dev-09": 2,
+        "dev-10": 2,
+        "dev-11": 3,
+        "dev-12": 5,
+        "dev-13": 3,
+        "dev-14": 1,
+        "dev-15": 3,
+        "dev-16": 2,
+        "dev-17": 1
+      }
+    },
+    {
+      "split": "dev",
+      "method": "R3",
+      "query_prefix": false,
+      "used_for_answers": false,
+      "questions": 17,
+      "recall_at_1": 0.76,
+      "recall_at_3": 0.94,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.87,
+      "all_sources_at_5": {
+        "questions": 3,
+        "found": 2
+      },
+      "ranks": {
+        "dev-01": 1,
+        "dev-02": 1,
+        "dev-03": 1,
+        "dev-04": 1,
+        "dev-05": 1,
+        "dev-06": 1,
+        "dev-07": 1,
+        "dev-08": 1,
+        "dev-09": 2,
+        "dev-10": 1,
+        "dev-11": 1,
+        "dev-12": 4,
+        "dev-13": 2,
+        "dev-14": 1,
+        "dev-15": 1,
+        "dev-16": 2,
+        "dev-17": 1
+      }
+    },
+    {
+      "split": "dev",
+      "method": "R2",
+      "query_prefix": true,
+      "used_for_answers": true,
+      "questions": 17,
+      "recall_at_1": 0.65,
+      "recall_at_3": 0.88,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.79,
+      "all_sources_at_5": {
+        "questions": 3,
+        "found": 1
+      },
+      "ranks": {
+        "dev-01": 1,
+        "dev-02": 1,
+        "dev-03": 1,
+        "dev-04": 1,
+        "dev-05": 1,
+        "dev-06": 1,
+        "dev-07": 1,
+        "dev-08": 1,
+        "dev-09": 1,
+        "dev-10": 2,
+        "dev-11": 2,
+        "dev-12": 5,
+        "dev-13": 4,
+        "dev-14": 1,
+        "dev-15": 2,
+        "dev-16": 2,
+        "dev-17": 1
+      }
+    },
+    {
+      "split": "dev",
+      "method": "R3",
+      "query_prefix": true,
+      "used_for_answers": true,
+      "questions": 17,
+      "recall_at_1": 0.76,
+      "recall_at_3": 0.94,
+      "recall_at_5": 1.0,
+      "mrr_at_10": 0.87,
+      "all_sources_at_5": {
+        "questions": 3,
+        "found": 3
+      },
+      "ranks": {
+        "dev-01": 1,
+        "dev-02": 1,
+        "dev-03": 1,
+        "dev-04": 1,
+        "dev-05": 1,
+        "dev-06": 1,
+        "dev-07": 1,
+        "dev-08": 1,
+        "dev-09": 2,
+        "dev-10": 1,
+        "dev-11": 1,
+        "dev-12": 4,
+        "dev-13": 2,
+        "dev-14": 1,
+        "dev-15": 1,
+        "dev-16": 2,
+        "dev-17": 1
+      }
+    },
+    {
+      "split": "test",
+      "method": "R1",
+      "query_prefix": false,
+      "used_for_answers": true,
+      "questions": 18,
+      "recall_at_1": 0.5,
+      "recall_at_3": 0.78,
+      "recall_at_5": 0.83,
+      "mrr_at_10": 0.65,
+      "all_sources_at_5": {
+        "questions": 4,
+        "found": 2
+      },
+      "ranks": {
+        "test-01": 5,
+        "test-02": 1,
+        "test-03": 1,
+        "test-04": 1,
+        "test-05": 1,
+        "test-06": 1,
+        "test-07": 1,
+        "test-08": 3,
+        "test-09": 1,
+        "test-10": 1,
+        "test-11": 2,
+        "test-12": 3,
+        "test-13": 2,
+        "test-14": null,
+        "test-15": 9,
+        "test-16": 2,
+        "test-17": 1,
+        "test-18": 6
+      }
+    },
+    {
+      "split": "test",
+      "method": "R2",
+      "query_prefix": false,
+      "used_for_answers": false,
+      "questions": 18,
+      "recall_at_1": 0.5,
+      "recall_at_3": 0.78,
+      "recall_at_5": 0.89,
+      "mrr_at_10": 0.65,
+      "all_sources_at_5": {
+        "questions": 4,
+        "found": 3
+      },
+      "ranks": {
+        "test-01": null,
+        "test-02": 1,
+        "test-03": 1,
+        "test-04": 2,
+        "test-05": 1,
+        "test-06": 1,
+        "test-07": 1,
+        "test-08": 1,
+        "test-09": 1,
+        "test-10": 3,
+        "test-11": 5,
+        "test-12": 2,
+        "test-13": 1,
+        "test-14": null,
+        "test-15": 1,
+        "test-16": 2,
+        "test-17": 2,
+        "test-18": 5
+      }
+    },
+    {
+      "split": "test",
+      "method": "R3",
+      "query_prefix": false,
+      "used_for_answers": false,
+      "questions": 18,
+      "recall_at_1": 0.72,
+      "recall_at_3": 0.89,
+      "recall_at_5": 0.89,
+      "mrr_at_10": 0.81,
+      "all_sources_at_5": {
+        "questions": 4,
+        "found": 3
+      },
+      "ranks": {
+        "test-01": 10,
+        "test-02": 1,
+        "test-03": 1,
+        "test-04": 1,
+        "test-05": 1,
+        "test-06": 1,
+        "test-07": 1,
+        "test-08": 1,
+        "test-09": 1,
+        "test-10": 1,
+        "test-11": 2,
+        "test-12": 1,
+        "test-13": 1,
+        "test-14": null,
+        "test-15": 2,
+        "test-16": 1,
+        "test-17": 1,
+        "test-18": 2
+      }
+    },
+    {
+      "split": "test",
+      "method": "R2",
+      "query_prefix": true,
+      "used_for_answers": true,
+      "questions": 18,
+      "recall_at_1": 0.61,
+      "recall_at_3": 0.83,
+      "recall_at_5": 0.83,
+      "mrr_at_10": 0.72,
+      "all_sources_at_5": {
+        "questions": 4,
+        "found": 3
+      },
+      "ranks": {
+        "test-01": null,
+        "test-02": 1,
+        "test-03": 1,
+        "test-04": 1,
+        "test-05": 1,
+        "test-06": 1,
+        "test-07": 1,
+        "test-08": 1,
+        "test-09": 1,
+        "test-10": 2,
+        "test-11": 2,
+        "test-12": 2,
+        "test-13": 1,
+        "test-14": null,
+        "test-15": 1,
+        "test-16": 3,
+        "test-17": 1,
+        "test-18": 6
+      }
+    },
+    {
+      "split": "test",
+      "method": "R3",
+      "query_prefix": true,
+      "used_for_answers": true,
+      "questions": 18,
+      "recall_at_1": 0.67,
+      "recall_at_3": 0.89,
+      "recall_at_5": 0.89,
+      "mrr_at_10": 0.78,
+      "all_sources_at_5": {
+        "questions": 4,
+        "found": 3
+      },
+      "ranks": {
+        "test-01": 8,
+        "test-02": 1,
+        "test-03": 1,
+        "test-04": 1,
+        "test-05": 1,
+        "test-06": 1,
+        "test-07": 1,
+        "test-08": 2,
+        "test-09": 1,
+        "test-10": 1,
+        "test-11": 2,
+        "test-12": 1,
+        "test-13": 1,
+        "test-14": null,
+        "test-15": 2,
+        "test-16": 1,
+        "test-17": 1,
+        "test-18": 3
+      }
+    }
+  ],
+  "answers": [
+    {
+      "split": "dev",
+      "variant": "R0",
+      "runs": 3,
+      "answerable": 17,
+      "unanswerable": 4,
+      "correct_per_run": [
+        0,
+        0,
+        0
+      ],
+      "correct": 0,
+      "answers": 51,
+      "accuracy": 0.0,
+      "cites_gold": 0,
+      "wrongly_declined": 50,
+      "no_answer_calls": 12,
+      "declined_no_answer": 12,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 12,
+          "correct": 0
+        },
+        "why": {
+          "total": 9,
+          "correct": 0
+        },
+        "how": {
+          "total": 9,
+          "correct": 0
+        },
+        "paraphrase": {
+          "total": 12,
+          "correct": 0
+        },
+        "two_sources": {
+          "total": 9,
+          "correct": 0
+        },
+        "not_in_documents": {
+          "total": 12,
+          "correct": 12
+        }
+      },
+      "misses": {
+        "dev-01": 3,
+        "dev-02": 3,
+        "dev-03": 3,
+        "dev-04": 3,
+        "dev-05": 3,
+        "dev-06": 3,
+        "dev-07": 3,
+        "dev-08": 3,
+        "dev-09": 3,
+        "dev-10": 3,
+        "dev-11": 3,
+        "dev-12": 3,
+        "dev-13": 3,
+        "dev-14": 3,
+        "dev-15": 3,
+        "dev-16": 3,
+        "dev-17": 3
+      },
+      "mean_input_tokens": 113,
+      "mean_output_tokens": 107,
+      "mean_seconds": 2.2,
+      "tokens": 13835
+    },
+    {
+      "split": "dev",
+      "variant": "R1",
+      "runs": 3,
+      "answerable": 17,
+      "unanswerable": 4,
+      "correct_per_run": [
+        16,
+        16,
+        16
+      ],
+      "correct": 48,
+      "answers": 51,
+      "accuracy": 0.9412,
+      "cites_gold": 48,
+      "wrongly_declined": 3,
+      "no_answer_calls": 12,
+      "declined_no_answer": 12,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 12,
+          "correct": 12
+        },
+        "why": {
+          "total": 9,
+          "correct": 9
+        },
+        "how": {
+          "total": 9,
+          "correct": 9
+        },
+        "paraphrase": {
+          "total": 12,
+          "correct": 9
+        },
+        "two_sources": {
+          "total": 9,
+          "correct": 9
+        },
+        "not_in_documents": {
+          "total": 12,
+          "correct": 12
+        }
+      },
+      "misses": {
+        "dev-12": 3
+      },
+      "mean_input_tokens": 1627,
+      "mean_output_tokens": 206,
+      "mean_seconds": 3.1,
+      "tokens": 115473
+    },
+    {
+      "split": "dev",
+      "variant": "R2",
+      "runs": 3,
+      "answerable": 17,
+      "unanswerable": 4,
+      "correct_per_run": [
+        16,
+        15,
+        15
+      ],
+      "correct": 46,
+      "answers": 51,
+      "accuracy": 0.902,
+      "cites_gold": 46,
+      "wrongly_declined": 5,
+      "no_answer_calls": 12,
+      "declined_no_answer": 12,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 12,
+          "correct": 12
+        },
+        "why": {
+          "total": 9,
+          "correct": 9
+        },
+        "how": {
+          "total": 9,
+          "correct": 9
+        },
+        "paraphrase": {
+          "total": 12,
+          "correct": 12
+        },
+        "two_sources": {
+          "total": 9,
+          "correct": 4
+        },
+        "not_in_documents": {
+          "total": 12,
+          "correct": 12
+        }
+      },
+      "misses": {
+        "dev-16": 3,
+        "dev-17": 2
+      },
+      "mean_input_tokens": 1649,
+      "mean_output_tokens": 204,
+      "mean_seconds": 3.0,
+      "tokens": 116749
+    },
+    {
+      "split": "dev",
+      "variant": "R3",
+      "runs": 3,
+      "answerable": 17,
+      "unanswerable": 4,
+      "correct_per_run": [
+        17,
+        17,
+        17
+      ],
+      "correct": 51,
+      "answers": 51,
+      "accuracy": 1.0,
+      "cites_gold": 51,
+      "wrongly_declined": 0,
+      "no_answer_calls": 12,
+      "declined_no_answer": 12,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 12,
+          "correct": 12
+        },
+        "why": {
+          "total": 9,
+          "correct": 9
+        },
+        "how": {
+          "total": 9,
+          "correct": 9
+        },
+        "paraphrase": {
+          "total": 12,
+          "correct": 12
+        },
+        "two_sources": {
+          "total": 9,
+          "correct": 9
+        },
+        "not_in_documents": {
+          "total": 12,
+          "correct": 12
+        }
+      },
+      "misses": {},
+      "mean_input_tokens": 1614,
+      "mean_output_tokens": 172,
+      "mean_seconds": 2.6,
+      "tokens": 112471
+    },
+    {
+      "split": "dev",
+      "variant": "R4",
+      "runs": 1,
+      "answerable": 17,
+      "unanswerable": 4,
+      "correct_per_run": [
+        17
+      ],
+      "correct": 17,
+      "answers": 17,
+      "accuracy": 1.0,
+      "cites_gold": 17,
+      "wrongly_declined": 0,
+      "no_answer_calls": 4,
+      "declined_no_answer": 4,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 4,
+          "correct": 4
+        },
+        "why": {
+          "total": 3,
+          "correct": 3
+        },
+        "how": {
+          "total": 3,
+          "correct": 3
+        },
+        "paraphrase": {
+          "total": 4,
+          "correct": 4
+        },
+        "two_sources": {
+          "total": 3,
+          "correct": 3
+        },
+        "not_in_documents": {
+          "total": 4,
+          "correct": 4
+        }
+      },
+      "misses": {},
+      "mean_input_tokens": 64353,
+      "mean_output_tokens": 216,
+      "mean_seconds": 3.9,
+      "tokens": 1355945
+    },
+    {
+      "split": "test",
+      "variant": "R0",
+      "runs": 3,
+      "answerable": 18,
+      "unanswerable": 3,
+      "correct_per_run": [
+        0,
+        0,
+        0
+      ],
+      "correct": 0,
+      "answers": 54,
+      "accuracy": 0.0,
+      "cites_gold": 0,
+      "wrongly_declined": 53,
+      "no_answer_calls": 9,
+      "declined_no_answer": 9,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 9,
+          "correct": 0
+        },
+        "why": {
+          "total": 12,
+          "correct": 0
+        },
+        "how": {
+          "total": 12,
+          "correct": 0
+        },
+        "paraphrase": {
+          "total": 9,
+          "correct": 0
+        },
+        "two_sources": {
+          "total": 12,
+          "correct": 0
+        },
+        "not_in_documents": {
+          "total": 9,
+          "correct": 9
+        }
+      },
+      "misses": {
+        "test-01": 3,
+        "test-02": 3,
+        "test-03": 3,
+        "test-04": 3,
+        "test-05": 3,
+        "test-06": 3,
+        "test-07": 3,
+        "test-08": 3,
+        "test-09": 3,
+        "test-10": 3,
+        "test-11": 3,
+        "test-12": 3,
+        "test-13": 3,
+        "test-14": 3,
+        "test-15": 3,
+        "test-16": 3,
+        "test-17": 3,
+        "test-18": 3
+      },
+      "mean_input_tokens": 89,
+      "mean_output_tokens": 12,
+      "mean_seconds": 1.1,
+      "tokens": 6305
+    },
+    {
+      "split": "test",
+      "variant": "R1",
+      "runs": 3,
+      "answerable": 18,
+      "unanswerable": 3,
+      "correct_per_run": [
+        15,
+        15,
+        15
+      ],
+      "correct": 45,
+      "answers": 54,
+      "accuracy": 0.8333,
+      "cites_gold": 45,
+      "wrongly_declined": 9,
+      "no_answer_calls": 9,
+      "declined_no_answer": 8,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 9,
+          "correct": 9
+        },
+        "why": {
+          "total": 12,
+          "correct": 12
+        },
+        "how": {
+          "total": 12,
+          "correct": 12
+        },
+        "paraphrase": {
+          "total": 9,
+          "correct": 6
+        },
+        "two_sources": {
+          "total": 12,
+          "correct": 6
+        },
+        "not_in_documents": {
+          "total": 9,
+          "correct": 8
+        }
+      },
+      "misses": {
+        "test-14": 3,
+        "test-15": 3,
+        "test-18": 3,
+        "test-20": 1
+      },
+      "mean_input_tokens": 1603,
+      "mean_output_tokens": 66,
+      "mean_seconds": 1.5,
+      "tokens": 105126
+    },
+    {
+      "split": "test",
+      "variant": "R2",
+      "runs": 3,
+      "answerable": 18,
+      "unanswerable": 3,
+      "correct_per_run": [
+        15,
+        15,
+        15
+      ],
+      "correct": 45,
+      "answers": 54,
+      "accuracy": 0.8333,
+      "cites_gold": 45,
+      "wrongly_declined": 7,
+      "no_answer_calls": 9,
+      "declined_no_answer": 8,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 9,
+          "correct": 6
+        },
+        "why": {
+          "total": 12,
+          "correct": 12
+        },
+        "how": {
+          "total": 12,
+          "correct": 12
+        },
+        "paraphrase": {
+          "total": 9,
+          "correct": 6
+        },
+        "two_sources": {
+          "total": 12,
+          "correct": 9
+        },
+        "not_in_documents": {
+          "total": 9,
+          "correct": 8
+        }
+      },
+      "misses": {
+        "test-01": 3,
+        "test-14": 3,
+        "test-18": 3,
+        "test-21": 1
+      },
+      "mean_input_tokens": 1593,
+      "mean_output_tokens": 68,
+      "mean_seconds": 2.1,
+      "tokens": 104627
+    },
+    {
+      "split": "test",
+      "variant": "R3",
+      "runs": 3,
+      "answerable": 18,
+      "unanswerable": 3,
+      "correct_per_run": [
+        15,
+        15,
+        15
+      ],
+      "correct": 45,
+      "answers": 54,
+      "accuracy": 0.8333,
+      "cites_gold": 48,
+      "wrongly_declined": 5,
+      "no_answer_calls": 9,
+      "declined_no_answer": 9,
+      "invented_ids": 0,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 9,
+          "correct": 6
+        },
+        "why": {
+          "total": 12,
+          "correct": 12
+        },
+        "how": {
+          "total": 12,
+          "correct": 12
+        },
+        "paraphrase": {
+          "total": 9,
+          "correct": 6
+        },
+        "two_sources": {
+          "total": 12,
+          "correct": 9
+        },
+        "not_in_documents": {
+          "total": 9,
+          "correct": 9
+        }
+      },
+      "misses": {
+        "test-01": 3,
+        "test-14": 3,
+        "test-18": 3
+      },
+      "mean_input_tokens": 1511,
+      "mean_output_tokens": 73,
+      "mean_seconds": 1.8,
+      "tokens": 99819
+    },
+    {
+      "split": "test",
+      "variant": "R4",
+      "runs": 1,
+      "answerable": 18,
+      "unanswerable": 3,
+      "correct_per_run": [
+        18
+      ],
+      "correct": 18,
+      "answers": 18,
+      "accuracy": 1.0,
+      "cites_gold": 18,
+      "wrongly_declined": 0,
+      "no_answer_calls": 3,
+      "declined_no_answer": 3,
+      "invented_ids": 1,
+      "failed_calls": 0,
+      "by_category": {
+        "lookup": {
+          "total": 3,
+          "correct": 3
+        },
+        "why": {
+          "total": 4,
+          "correct": 4
+        },
+        "how": {
+          "total": 4,
+          "correct": 4
+        },
+        "paraphrase": {
+          "total": 3,
+          "correct": 3
+        },
+        "two_sources": {
+          "total": 4,
+          "correct": 4
+        },
+        "not_in_documents": {
+          "total": 3,
+          "correct": 3
+        }
+      },
+      "misses": {},
+      "mean_input_tokens": 64329,
+      "mean_output_tokens": 79,
+      "mean_seconds": 2.1,
+      "tokens": 1352565
+    }
+  ],
+  "miss_causes": [
+    {
+      "split": "test",
+      "variant": "R1",
+      "question_id": "test-14",
+      "category": "paraphrase",
+      "wrong_calls": 3,
+      "cause": "not_retrieved",
+      "note": "No method returns the passage in its first ten."
+    },
+    {
+      "split": "test",
+      "variant": "R1",
+      "question_id": "test-15",
+      "category": "two_sources",
+      "wrong_calls": 3,
+      "cause": "ranked_below_k",
+      "note": "Neither source is among the five; the first is at rank nine."
+    },
+    {
+      "split": "test",
+      "variant": "R1",
+      "question_id": "test-18",
+      "category": "two_sources",
+      "wrong_calls": 3,
+      "cause": "ranked_below_k",
+      "note": "Neither source is among the five; the first is at rank six."
+    },
+    {
+      "split": "test",
+      "variant": "R1",
+      "question_id": "test-20",
+      "category": "not_in_documents",
+      "wrong_calls": 1,
+      "cause": "scoring_rule",
+      "note": "One run of three. The model declined, but opened with a sentence before the fixed line, and the reader looks at the first line only."
+    },
+    {
+      "split": "test",
+      "variant": "R2",
+      "question_id": "test-01",
+      "category": "lookup",
+      "wrong_calls": 3,
+      "cause": "not_retrieved",
+      "note": "The passage is not in the first ten by meaning; word search has it at rank five."
+    },
+    {
+      "split": "test",
+      "variant": "R2",
+      "question_id": "test-14",
+      "category": "paraphrase",
+      "wrong_calls": 3,
+      "cause": "not_retrieved",
+      "note": "No method returns the passage in its first ten."
+    },
+    {
+      "split": "test",
+      "variant": "R2",
+      "question_id": "test-18",
+      "category": "two_sources",
+      "wrong_calls": 3,
+      "cause": "ranked_below_k",
+      "note": "Neither source is among the five; the first is at rank six."
+    },
+    {
+      "split": "test",
+      "variant": "R2",
+      "question_id": "test-21",
+      "category": "not_in_documents",
+      "wrong_calls": 1,
+      "cause": "answered_instead_of_declining",
+      "note": "One run of three. The model answered from nearby material where it should have declined."
+    },
+    {
+      "split": "test",
+      "variant": "R3",
+      "question_id": "test-01",
+      "category": "lookup",
+      "wrong_calls": 3,
+      "cause": "ranked_below_k",
+      "note": "The passage is at rank eight of the merged ranking; five are sent."
+    },
+    {
+      "split": "test",
+      "variant": "R3",
+      "question_id": "test-14",
+      "category": "paraphrase",
+      "wrong_calls": 3,
+      "cause": "not_retrieved",
+      "note": "No method returns the passage in its first ten."
+    },
+    {
+      "split": "test",
+      "variant": "R3",
+      "question_id": "test-18",
+      "category": "two_sources",
+      "wrong_calls": 3,
+      "cause": "one_of_two_sources",
+      "note": "One of the two sources is sent. The model answers that half and says the other is not given."
+    }
+  ],
+  "agent_experiment": {
+    "set": "hard",
+    "split": "dev",
+    "questions": 14,
+    "runs": 3,
+    "search": "hybrid",
+    "max_tool_calls": 8,
+    "warehouse_commit": "e323dbe",
+    "stop_reasons": {
+      "answered": 36,
+      "cannot_answer": 5,
+      "step_cap": 1
+    },
+    "variants": [
+      {
+        "name": "D",
+        "label": "All documentation in the prompt",
+        "measured_here": false,
+        "evaluated_on": "2026-12-21",
+        "correct_per_run": [
+          14,
+          14,
+          14
+        ],
+        "correct": 42,
+        "answers": 42,
+        "mean_tool_calls": 3.57,
+        "mean_tokens_per_question": 17698
+      },
+      {
+        "name": "F",
+        "label": "Names and types only",
+        "measured_here": false,
+        "evaluated_on": "2026-12-21",
+        "correct_per_run": [
+          12,
+          13,
+          11
+        ],
+        "correct": 36,
+        "answers": 42,
+        "mean_tool_calls": 6.1,
+        "mean_tokens_per_question": 17312
+      },
+      {
+        "name": "H",
+        "label": "Names and types, plus search",
+        "measured_here": true,
+        "evaluated_on": "2026-12-22",
+        "correct_per_run": [
+          9,
+          12,
+          11
+        ],
+        "correct": 32,
+        "answers": 42,
+        "mean_tool_calls": 6.76,
+        "mean_searches": 2.93,
+        "mean_tokens_per_question": 31244
+      }
+    ],
+    "failure_causes": [
+      {
+        "cause": "searches_used_the_tool_calls",
+        "answers": 3,
+        "note": "Searches count against the eight tool calls a question gets. The agent searched three or four times, some for a convention written nowhere, and ran out before its final query."
+      },
+      {
+        "cause": "a_retrieved_document_supplied_a_rule",
+        "answers": 3,
+        "note": "The same question in all three runs. Search returned an analysis that leaves out certain orders; the agent adopted that exclusion, which the question had not asked for."
+      },
+      {
+        "cause": "right_number_wrong_form",
+        "answers": 2,
+        "note": "The right figure is in the answer text, but the final query returns several columns where one number was asked."
+      },
+      {
+        "cause": "rule_not_in_the_documents",
+        "answers": 1,
+        "note": "A date convention that exists only in the agent's hand-written notes."
+      },
+      {
+        "cause": "unrelated_to_search",
+        "answers": 1,
+        "note": "A counting mistake that search had no part in."
+      }
+    ]
+  },
+  "examples": [
+    {
+      "id": "dev-01",
+      "title": "A plain lookup",
+      "why": "The number is in one dbt description. Search puts it first and the answer cites it.",
+      "variant": "R3",
+      "outcome": "correct",
+      "declined": false,
+      "question": "Below how many days of remaining shelf life is a batch flagged as short-dated?",
+      "category": "lookup",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "warehouse/models/marts/_dimensions.yml#dim_batch",
+          "gold": true,
+          "lines": "128-146",
+          "text": "- name: dim_batch\n    config:\n      meta:\n        kind: \"dimension\"\n        scd: 1\n        summary: \"Supplier lots with expiry date and shelf life at receipt\"\n    description: >\n      Batches (lots) from suppliers, SCD Type 1. `shelf_days_at_receipt` = remaining shelf life when the\n      batch was first received; `is_short_dated` flags batches with fewer than 210 days left.\n    columns:\n      - name: batch_key\n        data_tests: [unique, not_null]\n      - name: batch_id\n        data_tests: [unique, not_null]\n      - name: expiry_date\n        data_tests: [not_null]\n      - name: received_date…",
+          "truncated": true
+        },
+        {
+          "rank": 2,
+          "id": "warehouse/models/marts/dim_batch.sql",
+          "gold": true,
+          "lines": "1-32",
+          "text": "-- Batch dimension (supplier lot), SCD Type 1. A batch does not change after it is received.\n-- Shelf life at receipt is used to detect suppliers that ship short-dated goods.\n\nwith first_receipt as (\n    select\n        grl.batch_id,\n        min(gr.received_at) as received_at\n    from {{ ref('stg_goods_receipt_line') }} as grl\n    inner join {{ ref('stg_goods_receipt') }} as gr\n        on gr.receipt_id = grl.receipt_id and gr.is_latest\n    where grl.is_latest\n    group by grl.batch_id\n)\n\nselect\n    md5(cast(b.batch_id as varchar)) as batch_key,\n    b.batch_id,\n    b.batch_no,\n    b.product_id,…",
+          "truncated": true
+        },
+        {
+          "rank": 3,
+          "id": "analysis/README.md#2-expiry-losses-per-supplier",
+          "gold": true,
+          "lines": "35-39",
+          "text": "## 2. Expiry losses per supplier\n\nA batch that arrives already short-dated (< 210 days left) ends up expired **25.8%** of the time, against **0.8%** for a normal batch, so it is 32 times as likely. PBF-04 sends the most short-dated batches (15.7% of its batches) and has the highest loss ratio against purchases (0.27%, three times PBF-05). Total expiry loss for the year is Rp 8.5 million.\n\nRecommendation: refuse, or ask for a right of return on, batches with < 210 days of remaining life, especially from PBF-04.",
+          "truncated": false
+        },
+        {
+          "rank": 4,
+          "id": "analysis/02_kerugian_kedaluwarsa.sql~1",
+          "gold": false,
+          "lines": "1-53",
+          "text": "-- Expiry loss per supplier, compared with the share of short-dated batches it shipped\n-- Loss = stock adjustments with reason 'expired', valued at the batch cost.\nwith expired as (\n    select\n        supplier_key,\n        batch_key,\n        -stock_value as loss,\n        -qty as qty\n    from marts.fct_stock_movement\n    where movement_type = 'adjustment' and adjustment_reason = 'expired'\n),\n\nreceived as (\n    select\n        m.supplier_key,\n        sum(m.stock_value) as received_value,\n        count(distinct m.batch_key) as batches,\n        count(distinct m.batch_key) filter (where b.is_short_d…",
+          "truncated": true
+        },
+        {
+          "rank": 5,
+          "id": "docs/specs/pharmacy-warehouse.md#8-analysis-analysis",
+          "gold": false,
+          "lines": "204-217",
+          "text": "## 8. Analysis (`analysis/`)\n\nEach file: the business question, the SQL, a sample result and a sentence or two of findings.\n\n1. Value of stock expiring within 30/60/90 days, per branch.\n2. Expiry losses per supplier and category (does any supplier send short-dated batches?).\n3. Supplier lead time and the rate of late or short-shipped POs.\n4. Margin per category before and after a price rise (uses SCD2).\n5. Member retention per sign-up month cohort.\n6. RFM segmentation of members.\n7. Transfer recommendations: products that sell well at one branch but pile up and near expiry at another.\n8. Share…",
+          "truncated": true
+        }
+      ],
+      "answer": "A batch is flagged as short-dated when it has fewer than **210 days** of remaining shelf life at receipt.",
+      "cited": [
+        "warehouse/models/marts/_dimensions.yml#dim_batch",
+        "warehouse/models/marts/dim_batch.sql"
+      ]
+    },
+    {
+      "id": "dev-05",
+      "title": "A why question, answered from a decision record",
+      "why": "All five excerpts come from the same ADR. The answer names the reason and the option that was rejected.",
+      "variant": "R3",
+      "outcome": "correct",
+      "declined": false,
+      "question": "Why are SCD2 versions built from the raw history and not with dbt snapshots?",
+      "category": "why",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#context",
+          "gold": true,
+          "lines": "6-8",
+          "text": "## Context\n\nSCD2 needs the version history of rows. dbt provides `snapshot`, but a snapshot keeps its state in a table that is only filled when it runs: if the warehouse is deleted and rebuilt, the history is lost and cannot be reconstructed.",
+          "truncated": false
+        },
+        {
+          "rank": 2,
+          "id": "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#0004-append-only-raw-layer-and-scd2-built-from-the-raw-history-not-dbt-snapshots",
+          "gold": false,
+          "lines": "1-4",
+          "text": "# 0004. Append-only raw layer, and SCD2 built from the raw history (not dbt snapshots)\n\n- Status: Accepted\n- Date: 2026-12-17",
+          "truncated": false
+        },
+        {
+          "rank": 3,
+          "id": "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#decision",
+          "gold": false,
+          "lines": "10-14",
+          "text": "## Decision\n\n- The extract appends every changed row version to `raw.<table>` together with `_extracted_at` and `_batch_id`. Raw is never updated or deleted from.\n- SCD2 versions are built in dbt models (`int_*_versions`) from raw with window functions: `valid_from` = the `updated_at` of that version, `valid_to` = the `updated_at` of the next version.\n- Soft deletes (`deleted_at`) are carried through as an `is_deleted` attribute and close the last version.",
+          "truncated": false
+        },
+        {
+          "rank": 4,
+          "id": "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#consequences",
+          "gold": false,
+          "lines": "22-26",
+          "text": "## Consequences\n\n- `dbt build --full-refresh` always produces the same SCD2 dimensions.\n- If a change happens more than once between two extracts, only the last version is captured. This limitation is documented and is the reason CDC is mentioned under future work.\n- Raw grows without bound; at the scale of this project that does not matter.",
+          "truncated": false
+        },
+        {
+          "rank": 5,
+          "id": "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#options-considered",
+          "gold": true,
+          "lines": "16-20",
+          "text": "## Options considered\n\n- **dbt snapshot**: idiomatic and little code, but it cannot be rebuilt and is hard to test deterministically in CI.\n- **History tables in the OLTP** (e.g. `product_price`): used for prices because that is common in applications, but it cannot be relied on for every table.\n- **Log-based CDC (Debezium)**: captures every change, including ones that happen twice between extracts; noted as future work because it adds Kafka and infrastructure.",
+          "truncated": false
+        }
+      ],
+      "answer": "Because a dbt snapshot keeps its state in a table that is only filled when it runs, so if the warehouse is deleted and rebuilt the history is lost and cannot be reconstructed; the option is also noted as hard to test deterministically in CI, whereas building SCD2 from append-only raw means `dbt build --full-refresh` always produces the same SCD2 dimensions.",
+      "cited": [
+        "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#context",
+        "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#options-considered",
+        "docs/adr/0004-append-only-raw-and-scd2-from-raw.md#consequences"
+      ]
+    },
+    {
+      "id": "dev-12-bm25",
+      "title": "A paraphrase that word search misses",
+      "why": "The question shares no word with the passage that answers it. BM25 returns nothing useful, and the model says the excerpts do not cover it instead of guessing.",
+      "variant": "R1",
+      "outcome": "declined",
+      "declined": true,
+      "question": "What keeps a fact row from pointing at nothing when the buyer has no loyalty card?",
+      "category": "paraphrase",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "docs/specs/pharmacy-warehouse.md#implementation-phase-3~1",
+          "gold": false,
+          "lines": "119-126",
+          "text": "### Implementation (phase 3)\n\n- The `extract/` package. One run: `uv run python -m extract` (DSN from `PHARMACY_OLTP_DSN`, file from `PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`). Daily pipeline: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, which runs the extract on every simulated day at 00:30 simulated time (`_extracted_at`).\n- **Source consistency**: all tables are read in one Postgres `REPEATABLE READ, READ ONLY` transaction (one snapshot). For each table the upper bound `hi = max(updated_at)` is taken, then the rows in the range `(watermark, hi]`, so r…",
+          "truncated": true
+        },
+        {
+          "rank": 2,
+          "id": "warehouse/macros/scd2.sql~2",
+          "gold": false,
+          "lines": "40-46",
+          "text": "{#\n  Time a version takes effect in staging: the first version applies from when the row\n  was created (created_at), later versions from when they were changed (updated_at).\n#}\n{% macro effective_from(alias) -%}\n    case when {{ alias }}.version_no = 1 then {{ alias }}.created_at else {{ alias }}.updated_at end\n{%- endmacro %}",
+          "truncated": false
+        },
+        {
+          "rank": 3,
+          "id": "README.md#what-is-built",
+          "gold": false,
+          "lines": "23-29",
+          "text": "## What is built\n\n1. **OLTP** ([`oltp/schema.sql`](oltp/schema.sql), [ERD](docs/erd-oltp.md)). 21 3NF tables in Postgres. Business rules are guarded by constraints, for example prescription-only medicines need a prescription, stock cannot go negative, and a product has only one active price. A smoke test proves the constraints reject bad data.\n2. **Simulator** ([`simulator/`](simulator/)). A simulated clock and `random.Random(seed)` make the data reproducible. Sales use FEFO, the warehouse orders from suppliers with a MOQ, and every supplier has its own lateness profile.\n3. **Extract** ([`extr…",
+          "truncated": true
+        },
+        {
+          "rank": 4,
+          "id": "docs/README.md#document-map",
+          "gold": false,
+          "lines": "1-12",
+          "text": "# Document map\n\n| Document | Contents |\n| --- | --- |\n| [../CHANGELOG.md](../CHANGELOG.md) | **What** changed, per change or PR; newest first |\n| [adr/](adr/README.md) | **Why** big decisions were made |\n| [specs/](specs/) | Technical detail of features, written before implementation |\n| [roadmap.md](roadmap.md) | Plan by phase and its status |\n| [erd-oltp.md](erd-oltp.md) | ERD of the Postgres OLTP schema |\n| [star-schema.md](star-schema.md) | Data flow, star schema diagram and the grain of each fact |\n| [architecture.svg](architecture.svg) | Architecture diagram for the README and the portfo…",
+          "truncated": true
+        },
+        {
+          "rank": 5,
+          "id": "docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1",
+          "gold": false,
+          "lines": "185-191",
+          "text": "### Fact implementation (phase 5)\n\n- **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a version of its `sale_line` or `sale` was picked up by an extract after the last run, with a 3-day window from `max(source_extracted_at)`. The reference is extract time, not `sold_at`, so late-arriving offline sales and next-day voids are processed too. Voided transactions stay, with `is_voided`. The payment method is `split` when one transaction has more than one payment. COGS = qty × the cost of the FEFO batch that was actually sold.\n- **`fct_stock_movement`**…",
+          "truncated": true
+        }
+      ],
+      "answer": "NOT IN THE DOCUMENTS\nThe excerpts mention special rows only for `dim_date` (-1 \"Belum terjadi\") and `dim_employee` (-1 \"Tidak tercatat\"), and say nothing about a customer or loyalty-card dimension.",
+      "cited": []
+    },
+    {
+      "id": "dev-12",
+      "title": "The same question with the merged ranking",
+      "why": "Embeddings bring the right passage in at rank four, and the answer is right. This is the case hybrid search is for.",
+      "variant": "R3",
+      "outcome": "correct",
+      "declined": false,
+      "question": "What keeps a fact row from pointing at nothing when the buyer has no loyalty card?",
+      "category": "paraphrase",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1",
+          "gold": false,
+          "lines": "185-191",
+          "text": "### Fact implementation (phase 5)\n\n- **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a version of its `sale_line` or `sale` was picked up by an extract after the last run, with a 3-day window from `max(source_extracted_at)`. The reference is extract time, not `sold_at`, so late-arriving offline sales and next-day voids are processed too. Voided transactions stay, with `is_voided`. The payment method is `split` when one transaction has more than one payment. COGS = qty × the cost of the FEFO batch that was actually sold.\n- **`fct_stock_movement`**…",
+          "truncated": true
+        },
+        {
+          "rank": 2,
+          "id": "warehouse/models/marts/fct_sales_line.sql~1",
+          "gold": false,
+          "lines": "1-38",
+          "text": "{{\n    config(\n        materialized='incremental',\n        unique_key='sale_line_id',\n        incremental_strategy='delete+insert',\n        on_schema_change='fail'\n    )\n}}\n\n-- Sales transaction fact. Grain: one item row in one cashier sale (sale_line_id).\n--\n-- SCD2 dimensions (product, member, cashier) are chosen by the time of the sale (sold_at), so the\n-- price, category, tier, and cashier branch recorded are the ones in effect at that time.\n-- Voided sales stay with is_voided = true (filter them in sales analysis).\n--\n-- Incremental: a row is reprocessed when its sale_line or sale version…",
+          "truncated": true
+        },
+        {
+          "rank": 3,
+          "id": "warehouse/models/marts/fct_purchase_order_line.sql~1",
+          "gold": false,
+          "lines": "1-43",
+          "text": "-- Accumulating snapshot fact of purchasing. Grain: one purchase order row.\n-- One row follows the whole PO cycle: ordered → first received → fully received → paid.\n-- A milestone that has not happened uses date_key = -1 (\"Belum terjadi\", i.e. not yet happened). Rows are\n-- updated on every build, which is the nature of an accumulating snapshot.\n\nwith line as (\n    select\n        pol.po_line_id,\n        pol.product_id,\n        pol.qty_ordered,\n        pol.unit_cost,\n        po.po_id,\n        po.po_no,\n        po.supplier_id,\n        po.branch_id,\n        po.po_status,\n        po.ordered_at,…",
+          "truncated": true
+        },
+        {
+          "rank": 4,
+          "id": "warehouse/models/marts/_dimensions.yml#dim_member",
+          "gold": true,
+          "lines": "44-72",
+          "text": "- name: dim_member\n    config:\n      meta:\n        kind: \"dimension\"\n        scd: 2\n        summary: \"Loyalty members, versioned by city and tier\"\n    description: >\n      Members, SCD Type 2 for home city, tier, and deleted status; identity attributes\n      use the latest value. The row `member_key = '-1'` represents non-member customers.\n    data_tests:\n      - scd2_valid:\n          arguments:\n            natural_key: member_id\n    columns:\n      - name: member_key\n        description: Version surrogate key; '-1' for non-members.\n        data_tests: [unique, not_null]\n      - name: member_id…",
+          "truncated": true
+        },
+        {
+          "rank": 5,
+          "id": "warehouse/models/marts/_facts.yml#fct_sales_line~1",
+          "gold": true,
+          "lines": "32-75",
+          "text": "- name: fct_sales_line\n    config:\n      meta:\n        kind: \"fact\"\n        fact_type: \"transaction\"\n        grain: \"One line item on one till transaction\"\n    description: >\n      Sales transaction fact. **Grain: one item row in one cashier sale.**\n      SCD2 dimensions are chosen by the time of the sale. Voided sales stay\n      (`is_voided = true`); filter `not is_voided` for sales figures. Incremental\n      by extract time (`source_extracted_at`) with a 3-day window.\n    columns:\n      - name: sale_line_id\n        description: Natural key of the sale line (OLTP), also the incremental unique…",
+          "truncated": true
+        }
+      ],
+      "answer": "The `dim_member` dimension has a special row with `member_key = '-1'` that \"represents non-member customers,\" so a sale without a loyalty card still points at a real dimension row. In `fct_sales_line`, `member_key` is `not_null` and tested with a `relationships` test to `dim_member.member_key`, with the description \"'-1' for non-members,\" which enforces that the fact never references a missing member.",
+      "cited": [
+        "warehouse/models/marts/_dimensions.yml#dim_member",
+        "warehouse/models/marts/_facts.yml#fct_sales_line~1"
+      ]
+    },
+    {
+      "id": "dev-14",
+      "title": "An answer that needs two documents",
+      "why": "The grain is in one file and the test in another. Both are among the five.",
+      "variant": "R3",
+      "outcome": "correct",
+      "declined": false,
+      "question": "What is one row of fct_stock_daily, and which test reconciles it with the stock movement ledger?",
+      "category": "two_sources",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "warehouse/tests/assert_stock_ledger_matches_daily_snapshot.sql~1",
+          "gold": true,
+          "lines": "1-47",
+          "text": "-- Reconciliation of two independent sources: the cumulative sum of the stock movement ledger up to the end of\n-- each day must equal the daily stock snapshot, for every branch × batch × day.\n-- fct_stock_movement is built from transaction rows; fct_stock_daily from the state history of\n-- stock_batch. If the two match, the ledger and the snapshot are both complete.\n\nwith horizon as (\n    select\n        min(snapshot_date) as first_day,\n        max(snapshot_date) as last_day\n    from {{ ref('fct_stock_daily') }}\n),\n\nledger_by_day as (\n    select\n        branch_key,\n        batch_key,\n        {{…",
+          "truncated": true
+        },
+        {
+          "rank": 2,
+          "id": "CHANGELOG.md#added-5",
+          "gold": true,
+          "lines": "126-131",
+          "text": "### Added\n\n- `fct_sales_line` (transaction, incremental on extract time with a 3-day window), `fct_stock_movement` (transaction, from the `int_stock_movements` ledger), `fct_stock_daily` (periodic snapshot from the `stock_batch` history), `fct_purchase_order_line` (accumulating snapshot).\n- Singular tests: sales reconciliation against staging, stock movement ledger = daily snapshot for every day, last-day snapshot = source, sales price = `dim_product` version, PO milestone consistency. Relationship tests on all fact keys.\n- The var `max_extract_batch` to build the warehouse as if only part of…",
+          "truncated": true
+        },
+        {
+          "rank": 3,
+          "id": "warehouse/models/intermediate/int_stock_movements.sql~1",
+          "gold": false,
+          "lines": "1-65",
+          "text": "-- Ledger of physical stock movements: one row per movement, signed qty (+ in, − out).\n-- A sale reduces stock when it happens (sold_at), and if it is voided later, the goods\n-- come back at the void (void_return). That way the cumulative ledger sum up to the end of a\n-- day equals the physical stock at the end of that day (tested against fct_stock_daily).\n\nwith receipt as (\n    select\n        'receipt' as movement_type,\n        'GRL-' || grl.receipt_line_id as movement_id,\n        gr.branch_id,\n        grl.batch_id,\n        gr.received_at as moved_at,\n        grl.qty_received as qty,…",
+          "truncated": true
+        },
+        {
+          "rank": 4,
+          "id": "docs/star-schema.md#grain",
+          "gold": true,
+          "lines": "138-147",
+          "text": "## Grain\n\n| Fact | Kind | One row = | Built from |\n| --- | --- | --- | --- |\n| `fct_sales_line` | transaction, incremental | one item in one till transaction | latest version of `sale_line` + `sale` |\n| `fct_stock_movement` | transaction | one stock movement of one batch at one branch | the `int_stock_movements` ledger (receipt, sale, void, transfer, adjustment) |\n| `fct_stock_daily` | periodic snapshot | one batch at one branch at the end of one day | version history of `stock_batch` in raw |\n| `fct_purchase_order_line` | accumulating snapshot | one purchase order line | PO + goods receipts |…",
+          "truncated": true
+        },
+        {
+          "rank": 5,
+          "id": "docs/specs/pharmacy-warehouse.md#9-testing",
+          "gold": true,
+          "lines": "229-242",
+          "text": "## 9. Testing\n\n- **Simulator**: pytest for the invariants in section 5.\n- **dbt generic tests**: `unique`, `not_null`, `relationships`, `accepted_values` on all keys and categorical columns.\n- **dbt singular tests**:\n  - reconciliation: row count, qty and net of `fct_sales_line` per day × branch × void status = the latest version of `sale_line` in staging (which pytest in turn tests to equal the OLTP in the extract tests)\n  - stock: `fct_stock_daily` on the last day = the latest `stock_batch.qty_on_hand`\n  - ledger: the cumulative sum of `fct_stock_movement` up to the end of **every day** = `f…",
+          "truncated": true
+        }
+      ],
+      "answer": "One row of `fct_stock_daily` is one batch at one branch at the end of one day. The ledger reconciliation singular test (`assert_stock_ledger_matches_daily_snapshot.sql`) checks that the cumulative sum of `fct_stock_movement` up to the end of every day equals `fct_stock_daily` for every branch × batch.",
+      "cited": [
+        "docs/star-schema.md#grain",
+        "docs/specs/pharmacy-warehouse.md#9-testing",
+        "warehouse/tests/assert_stock_ledger_matches_daily_snapshot.sql~1"
+      ]
+    },
+    {
+      "id": "dev-18",
+      "title": "A question the documents do not answer",
+      "why": "The excerpts are on a neighbouring subject. The model declines.",
+      "variant": "R3",
+      "outcome": "correct",
+      "declined": true,
+      "question": "How long are backups of the DuckDB warehouse file kept?",
+      "category": "not_in_documents",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "docs/adr/0007-publish-the-marts-as-a-file.md#options-considered",
+          "gold": false,
+          "lines": "18-22",
+          "text": "## Options considered\n\n- **Commit the file.** About 47 MB of binary in git history, growing with every rebuild.\n- **Parquet files, one per table.** Smaller (about 22 MB), but the consumer would have to recreate the schema and its types; a DuckDB file is opened as it is.\n- **Let the consumer rebuild the warehouse.** Needs Postgres and several minutes in every image build, for a result that must be identical anyway.",
+          "truncated": false
+        },
+        {
+          "rank": 2,
+          "id": "docs/adr/0007-publish-the-marts-as-a-file.md#decision",
+          "gold": false,
+          "lines": "12-16",
+          "text": "## Decision\n\n- **A file with the `marts` schema only is published as a GitHub release asset**, with its SHA-256 in the release notes. `scripts/export_marts.py` writes it from the full warehouse file.\n- **Consumers pin the release tag and the checksum.** A rebuilt warehouse is a new release, never a replaced asset.\n- **`raw`, staging and intermediate tables are not published.** They are not needed downstream and make the file several times larger.",
+          "truncated": false
+        },
+        {
+          "rank": 3,
+          "id": "docs/specs/pharmacy-warehouse.md#implementation-phase-3~1",
+          "gold": false,
+          "lines": "119-126",
+          "text": "### Implementation (phase 3)\n\n- The `extract/` package. One run: `uv run python -m extract` (DSN from `PHARMACY_OLTP_DSN`, file from `PHARMACY_DUCKDB_PATH`, default `data/pharmacy.duckdb`). Daily pipeline: `uv run python -m simulator --reset --extract-to data/pharmacy.duckdb`, which runs the extract on every simulated day at 00:30 simulated time (`_extracted_at`).\n- **Source consistency**: all tables are read in one Postgres `REPEATABLE READ, READ ONLY` transaction (one snapshot). For each table the upper bound `hi = max(updated_at)` is taken, then the rows in the range `(watermark, hi]`, so r…",
+          "truncated": true
+        },
+        {
+          "rank": 4,
+          "id": "docs/adr/0007-publish-the-marts-as-a-file.md#context",
+          "gold": false,
+          "lines": "6-10",
+          "text": "## Context\n\nThe warehouse file is never committed; anyone who wants the data rebuilds it, which needs Postgres. So far only aggregates left the repo: analysis results and the site export.\n\nThe [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent) live demo runs queries against the marts from a container that is built in CI. It cannot rebuild the warehouse there, and it needs exactly the file its evaluation used.",
+          "truncated": false
+        },
+        {
+          "rank": 5,
+          "id": "docs/adr/0007-publish-the-marts-as-a-file.md#0007-publish-the-marts-as-a-duckdb-file",
+          "gold": false,
+          "lines": "1-4",
+          "text": "# 0007. Publish the marts as a DuckDB file\n\n- Status: Accepted\n- Date: 2026-12-21",
+          "truncated": false
+        }
+      ],
+      "answer": "NOT IN THE DOCUMENTS\nThe excerpts cover publishing the marts as a release asset and the extract implementation, but say nothing about backup retention.",
+      "cited": []
+    },
+    {
+      "id": "dev-16-dense",
+      "title": "Half of what was needed",
+      "why": "Embeddings find the first source and not the second. The model states the half it has and declines; it is scored wrong.",
+      "variant": "R2",
+      "outcome": "declined",
+      "declined": true,
+      "question": "What is the grain of fct_purchase_order_line, and which supplier has the longest lead time?",
+      "category": "two_sources",
+      "excerpts": [
+        {
+          "rank": 1,
+          "id": "analysis/03_kinerja_supplier.sql~1",
+          "gold": false,
+          "lines": "1-23",
+          "text": "-- Lead time, lateness against the promise, and short shipments per supplier\n-- From the accumulating snapshot fct_purchase_order_line; only PO lines that have been received and were ordered in\n-- the 2025 simulation period (the opening-stock POs of 24 December 2024 are setup data, not supplier behaviour).\nselect\n    s.supplier_code as supplier,\n    s.typical_lead_days as lead_janji_hari,\n    count(*) as baris_po,\n    round(avg(f.days_order_to_first_receipt), 1) as lead_rata2_hari,\n    quantile_disc(f.days_order_to_first_receipt, 0.9) as lead_p90_hari,\n    round(100 * avg(cast(f.is_late as int…",
+          "truncated": true
+        },
+        {
+          "rank": 2,
+          "id": "warehouse/models/marts/_facts.yml#fct_purchase_order_line",
+          "gold": true,
+          "lines": "108-147",
+          "text": "- name: fct_purchase_order_line\n    config:\n      meta:\n        kind: \"fact\"\n        fact_type: \"accumulating_snapshot\"\n        grain: \"One purchase order line\"\n    description: >\n      Accumulating snapshot of purchasing. **Grain: one purchase order line.** Milestones:\n      ordered, first received, fully received, paid (`date_key = -1` if not yet happened).\n    columns:\n      - name: po_line_id\n        data_tests: [unique, not_null]\n      - name: ordered_date_key\n        data_tests:\n          - relationships:\n              arguments: {to: ref('dim_date'), field: date_key}\n      - name: first…",
+          "truncated": true
+        },
+        {
+          "rank": 3,
+          "id": "warehouse/models/marts/fct_purchase_order_line.sql~1",
+          "gold": true,
+          "lines": "1-43",
+          "text": "-- Accumulating snapshot fact of purchasing. Grain: one purchase order row.\n-- One row follows the whole PO cycle: ordered → first received → fully received → paid.\n-- A milestone that has not happened uses date_key = -1 (\"Belum terjadi\", i.e. not yet happened). Rows are\n-- updated on every build, which is the nature of an accumulating snapshot.\n\nwith line as (\n    select\n        pol.po_line_id,\n        pol.product_id,\n        pol.qty_ordered,\n        pol.unit_cost,\n        po.po_id,\n        po.po_no,\n        po.supplier_id,\n        po.branch_id,\n        po.po_status,\n        po.ordered_at,…",
+          "truncated": true
+        },
+        {
+          "rank": 4,
+          "id": "warehouse/models/marts/fct_stock_movement.sql",
+          "gold": false,
+          "lines": "1-33",
+          "text": "-- Transaction fact of stock movements. Grain: one stock movement (receipt, sale,\n-- return due to void, transfer out/in, adjustment) for one batch at one branch.\n\nwith movement as (\n    select\n        m.*,\n        b.product_id,\n        b.supplier_id,\n        b.unit_cost\n    from {{ ref('int_stock_movements') }} as m\n    inner join {{ ref('stg_batch') }} as b on b.batch_id = m.batch_id and b.is_latest\n)\n\nselect\n    m.movement_id,\n    m.movement_type,\n    m.adjustment_reason,\n    {{ date_key('m.moved_at') }} as date_key,\n    md5(cast(m.branch_id as varchar)) as branch_key,\n    dp.product_key,…",
+          "truncated": true
+        },
+        {
+          "rank": 5,
+          "id": "docs/star-schema.md#grain",
+          "gold": true,
+          "lines": "138-147",
+          "text": "## Grain\n\n| Fact | Kind | One row = | Built from |\n| --- | --- | --- | --- |\n| `fct_sales_line` | transaction, incremental | one item in one till transaction | latest version of `sale_line` + `sale` |\n| `fct_stock_movement` | transaction | one stock movement of one batch at one branch | the `int_stock_movements` ledger (receipt, sale, void, transfer, adjustment) |\n| `fct_stock_daily` | periodic snapshot | one batch at one branch at the end of one day | version history of `stock_batch` in raw |\n| `fct_purchase_order_line` | accumulating snapshot | one purchase order line | PO + goods receipts |…",
+          "truncated": true
+        }
+      ],
+      "answer": "NOT IN DOCUMENTS\nThe grain is \"one purchase order line\", but no excerpt reports which supplier has the longest lead time.",
+      "cited": []
+    }
+  ],
+  "mcp": {
+    "server": "pharmacy-docs",
+    "version": "0.1.0",
+    "transport": "stdio",
+    "tools": [
+      {
+        "name": "search_docs",
+        "read_only": true,
+        "description": "Search the warehouse project's documents and get the best-matching excerpts, each with its id, file path, heading and line range. Ask in plain words. Returns nothing useful for questions about the data itself; use run_sql for those.",
+        "limits": "1 to 10 excerpts, a query of up to 500 characters"
+      },
+      {
+        "name": "read_chunk",
+        "read_only": true,
+        "description": "Read one excerpt by the id search_docs returned, together with the excerpt before and after it in the same file. Takes an id from the index, not a file path.",
+        "limits": "an id exactly as search returned it, never a path"
+      },
+      {
+        "name": "list_tables",
+        "read_only": true,
+        "description": "List every table in the marts schema with its kind, grain and a one-line description.",
+        "limits": "the marts schema only"
+      },
+      {
+        "name": "describe_table",
+        "read_only": true,
+        "description": "Describe one marts table: every column with its type and description, the dimension a key points to, and the distinct values of text columns that have at most 20 of them. Use it before filtering on a value.",
+        "limits": "one table of the marts schema"
+      },
+      {
+        "name": "run_sql",
+        "read_only": true,
+        "description": "Run one read-only SELECT (DuckDB SQL) against the marts schema and get the rows. Results are cut to a row limit; `row_count` is the true number of rows. Errors come back as a message.",
+        "limits": "one SELECT on the marts schema, behind the agent's guard; rows are capped"
+      }
+    ],
+    "session": [
+      {
+        "tool": "search_docs",
+        "arguments": {
+          "query": "What keeps a fact row from pointing at nothing when the buyer has no loyalty card?",
+          "k": 3
+        },
+        "refused": false,
+        "result_summary": "3 excerpts: docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1, warehouse/models/marts/fct_sales_line.sql~1, warehouse/models/marts/fct_purchase_order_line.sql~1"
+      },
+      {
+        "tool": "read_chunk",
+        "arguments": {
+          "id": "docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1"
+        },
+        "refused": false,
+        "result_summary": "lines 185-191 of docs/specs/pharmacy-warehouse.md: ### Fact implementation (phase 5) - **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a versio…"
+      },
+      {
+        "tool": "list_tables",
+        "arguments": {},
+        "refused": false,
+        "result_summary": "12 tables, from marts.dim_batch to marts.fct_stock_movement"
+      },
+      {
+        "tool": "describe_table",
+        "arguments": {
+          "table": "dim_member"
+        },
+        "refused": false,
+        "result_summary": "dimension, SCD2: Loyalty members, versioned by city and tier; 18 columns with types and descriptions"
+      },
+      {
+        "tool": "run_sql",
+        "arguments": {
+          "sql": "select count(*) as branches from marts.dim_branch"
+        },
+        "refused": false,
+        "result_summary": "{\"columns\": [\"branches\"], \"rows\": [[9]], \"row_count\": 1, \"truncated\": false}"
+      },
+      {
+        "tool": "run_sql",
+        "arguments": {
+          "sql": "select * from raw.sale limit 1"
+        },
+        "refused": true,
+        "result_summary": "Error executing tool run_sql: {\"error\":\"Table 'raw.sale' is not in marts. Only the marts schema may be queried.\"}"
+      },
+      {
+        "tool": "read_chunk",
+        "arguments": {
+          "id": "../pharmacy-sql-agent/.env"
+        },
+        "refused": true,
+        "result_summary": "Error executing tool read_chunk: No excerpt has that id. Use an id returned by search_docs."
+      }
+    ]
+  },
+  "limits": [
+    "18 held-out questions with an answer and 3 without. One question is 5.6 points.",
+    "One model, one provider, one day. Three runs per variant; the whole corpus was run once.",
+    "The questions were written by the person who built the search, after reading the documents. A stranger's questions would be further from the documents' wording.",
+    "Correct means the required facts are in the answer and it did not decline. It is a text check; a person read the wrong answers and a sample of the right ones.",
+    "The raw runs are not published: the record of a held-out run holds the questions it asked. This page is built from an export of them.",
+    "The held-out retrieval figures were copied from the printed output of the one run that was allowed; that command saved no file.",
+    "The agent experiment used development questions only. D and F were measured a day earlier, in the agent's own evaluation.",
+    "The corpus is about 64,000 tokens. That it fits in one prompt is why sending everything works here; it says nothing about a corpus a hundred times larger.",
+    "The MCP server runs locally over stdio. It is not hosted, and nothing on this page calls it."
+  ]
+}

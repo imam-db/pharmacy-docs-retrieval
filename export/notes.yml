@@ -1,0 +1,92 @@
+# What the export says that no run file holds: labels, the examples chosen, the cause of every
+# held-out miss (written after reading the answers), and the limits. Read by doceval.export_site.
+# Held-out questions are named by id only. Never put the text of one here.
+
+evaluated_on: 2026-12-22
+evaluated_at_commit: 1640ee6   # the commit the held-out run was made at
+
+methods:
+  - { name: R1, label: BM25, description: "Ranks excerpts by the words they share with the question." }
+  - { name: R2, label: Embeddings, description: "Ranks excerpts by closeness of meaning, with a small embedding model that runs locally." }
+  - { name: R3, label: Hybrid, description: "Merges the two rankings by rank (reciprocal rank fusion)." }
+
+variants:
+  - { name: R0, label: No documents, retrieval: none, description: "The question alone. Shows what the model knows without the documents." }
+  - { name: R1, label: Five excerpts by BM25, retrieval: bm25, description: "The five best excerpts by shared words." }
+  - { name: R2, label: Five excerpts by embeddings, retrieval: dense, description: "The five best excerpts by meaning." }
+  - { name: R3, label: "Five excerpts by both, merged", retrieval: hybrid, description: "The five best excerpts of the merged ranking." }
+  - { name: R4, label: The whole corpus, retrieval: all, description: "Every excerpt in the prompt, no search. One run." }
+
+examples:
+  - id: dev-01
+    variant: R3
+    title: A plain lookup
+    why: "The number is in one dbt description. Search puts it first and the answer cites it."
+  - id: dev-05
+    variant: R3
+    title: A why question, answered from a decision record
+    why: "All five excerpts come from the same ADR. The answer names the reason and the option that was rejected."
+  - id: dev-12-bm25
+    question: dev-12
+    variant: R1
+    title: A paraphrase that word search misses
+    why: "The question shares no word with the passage that answers it. BM25 returns nothing useful, and the model says the excerpts do not cover it instead of guessing."
+  - id: dev-12
+    variant: R3
+    title: The same question with the merged ranking
+    why: "Embeddings bring the right passage in at rank four, and the answer is right. This is the case hybrid search is for."
+  - id: dev-14
+    variant: R3
+    title: An answer that needs two documents
+    why: "The grain is in one file and the test in another. Both are among the five."
+  - id: dev-18
+    variant: R3
+    title: A question the documents do not answer
+    why: "The excerpts are on a neighbouring subject. The model declines."
+  - id: dev-16-dense
+    question: dev-16
+    variant: R2
+    title: Half of what was needed
+    why: "Embeddings find the first source and not the second. The model states the half it has and declines; it is scored wrong."
+
+# Every wrong call of R1 to R3 on the held-out split. The export fails when one is missing.
+miss_causes:
+  R1:
+    test-14: { cause: not_retrieved, note: "No method returns the passage in its first ten." }
+    test-15: { cause: ranked_below_k, note: "Neither source is among the five; the first is at rank nine." }
+    test-18: { cause: ranked_below_k, note: "Neither source is among the five; the first is at rank six." }
+    test-20: { cause: scoring_rule, note: "One run of three. The model declined, but opened with a sentence before the fixed line, and the reader looks at the first line only." }
+  R2:
+    test-01: { cause: not_retrieved, note: "The passage is not in the first ten by meaning; word search has it at rank five." }
+    test-14: { cause: not_retrieved, note: "No method returns the passage in its first ten." }
+    test-18: { cause: ranked_below_k, note: "Neither source is among the five; the first is at rank six." }
+    test-21: { cause: answered_instead_of_declining, note: "One run of three. The model answered from nearby material where it should have declined." }
+  R3:
+    test-01: { cause: ranked_below_k, note: "The passage is at rank eight of the merged ranking; five are sent." }
+    test-14: { cause: not_retrieved, note: "No method returns the passage in its first ten." }
+    test-18: { cause: one_of_two_sources, note: "One of the two sources is sent. The model answers that half and says the other is not given." }
+
+agent_experiment:
+  # D and F are copied from pharmacy-sql-agent's export/agent.json (hard set, dev split) at commit 2d0e4d6.
+  others:
+    - { name: D, label: "All documentation in the prompt", evaluated_on: 2026-12-21, correct_per_run: [14, 14, 14], answers: 42, mean_tool_calls: 3.57, mean_tokens_per_question: 17698 }
+    - { name: F, label: "Names and types only", evaluated_on: 2026-12-21, correct_per_run: [12, 13, 11], answers: 42, mean_tool_calls: 6.1, mean_tokens_per_question: 17312 }
+  h_label: "Names and types, plus search"
+  # The wrong answers of H, read one by one in the traces. The counts must add up to them.
+  failure_causes:
+    - { cause: searches_used_the_tool_calls, answers: 3, note: "Searches count against the eight tool calls a question gets. The agent searched three or four times, some for a convention written nowhere, and ran out before its final query." }
+    - { cause: a_retrieved_document_supplied_a_rule, answers: 3, note: "The same question in all three runs. Search returned an analysis that leaves out certain orders; the agent adopted that exclusion, which the question had not asked for." }
+    - { cause: right_number_wrong_form, answers: 2, note: "The right figure is in the answer text, but the final query returns several columns where one number was asked." }
+    - { cause: rule_not_in_the_documents, answers: 1, note: "A date convention that exists only in the agent's hand-written notes." }
+    - { cause: unrelated_to_search, answers: 1, note: "A counting mistake that search had no part in." }
+
+limits:
+  - "18 held-out questions with an answer and 3 without. One question is 5.6 points."
+  - "One model, one provider, one day. Three runs per variant; the whole corpus was run once."
+  - "The questions were written by the person who built the search, after reading the documents. A stranger's questions would be further from the documents' wording."
+  - "Correct means the required facts are in the answer and it did not decline. It is a text check; a person read the wrong answers and a sample of the right ones."
+  - "The raw runs are not published: the record of a held-out run holds the questions it asked. This page is built from an export of them."
+  - "The held-out retrieval figures were copied from the printed output of the one run that was allowed; that command saved no file."
+  - "The agent experiment used development questions only. D and F were measured a day earlier, in the agent's own evaluation."
+  - "The corpus is about 64,000 tokens. That it fits in one prompt is why sending everything works here; it says nothing about a corpus a hundred times larger."
+  - "The MCP server runs locally over stdio. It is not hosted, and nothing on this page calls it."

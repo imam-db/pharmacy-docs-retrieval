@@ -1,0 +1,94 @@
+{
+  "server": "pharmacy-docs",
+  "version": "0.1.0",
+  "transport": "stdio",
+  "tools": [
+    {
+      "name": "search_docs",
+      "read_only": true,
+      "description": "Search the warehouse project's documents and get the best-matching excerpts, each with its id, file path, heading and line range. Ask in plain words. Returns nothing useful for questions about the data itself; use run_sql for those.",
+      "limits": "1 to 10 excerpts, a query of up to 500 characters"
+    },
+    {
+      "name": "read_chunk",
+      "read_only": true,
+      "description": "Read one excerpt by the id search_docs returned, together with the excerpt before and after it in the same file. Takes an id from the index, not a file path.",
+      "limits": "an id exactly as search returned it, never a path"
+    },
+    {
+      "name": "list_tables",
+      "read_only": true,
+      "description": "List every table in the marts schema with its kind, grain and a one-line description.",
+      "limits": "the marts schema only"
+    },
+    {
+      "name": "describe_table",
+      "read_only": true,
+      "description": "Describe one marts table: every column with its type and description, the dimension a key points to, and the distinct values of text columns that have at most 20 of them. Use it before filtering on a value.",
+      "limits": "one table of the marts schema"
+    },
+    {
+      "name": "run_sql",
+      "read_only": true,
+      "description": "Run one read-only SELECT (DuckDB SQL) against the marts schema and get the rows. Results are cut to a row limit; `row_count` is the true number of rows. Errors come back as a message.",
+      "limits": "one SELECT on the marts schema, behind the agent's guard; rows are capped"
+    }
+  ],
+  "session": [
+    {
+      "tool": "search_docs",
+      "arguments": {
+        "query": "What keeps a fact row from pointing at nothing when the buyer has no loyalty card?",
+        "k": 3
+      },
+      "refused": false,
+      "result_summary": "3 excerpts: docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1, warehouse/models/marts/fct_sales_line.sql~1, warehouse/models/marts/fct_purchase_order_line.sql~1"
+    },
+    {
+      "tool": "read_chunk",
+      "arguments": {
+        "id": "docs/specs/pharmacy-warehouse.md#fact-implementation-phase-5~1"
+      },
+      "refused": false,
+      "result_summary": "lines 185-191 of docs/specs/pharmacy-warehouse.md: ### Fact implementation (phase 5) - **`fct_sales_line`** (incremental, `delete+insert` on `sale_line_id`). A row is reprocessed if a versio…"
+    },
+    {
+      "tool": "list_tables",
+      "arguments": {},
+      "refused": false,
+      "result_summary": "12 tables, from marts.dim_batch to marts.fct_stock_movement"
+    },
+    {
+      "tool": "describe_table",
+      "arguments": {
+        "table": "dim_member"
+      },
+      "refused": false,
+      "result_summary": "dimension, SCD2: Loyalty members, versioned by city and tier; 18 columns with types and descriptions"
+    },
+    {
+      "tool": "run_sql",
+      "arguments": {
+        "sql": "select count(*) as branches from marts.dim_branch"
+      },
+      "refused": false,
+      "result_summary": "{\"columns\": [\"branches\"], \"rows\": [[9]], \"row_count\": 1, \"truncated\": false}"
+    },
+    {
+      "tool": "run_sql",
+      "arguments": {
+        "sql": "select * from raw.sale limit 1"
+      },
+      "refused": true,
+      "result_summary": "Error executing tool run_sql: {\"error\":\"Table 'raw.sale' is not in marts. Only the marts schema may be queried.\"}"
+    },
+    {
+      "tool": "read_chunk",
+      "arguments": {
+        "id": "../pharmacy-sql-agent/.env"
+      },
+      "refused": true,
+      "result_summary": "Error executing tool read_chunk: No excerpt has that id. Use an id returned by search_docs."
+    }
+  ]
+}

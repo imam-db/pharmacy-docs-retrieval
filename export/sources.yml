@@ -1,0 +1,35 @@
+# The runs the export is built from. Written by `python -m doceval.export_site --pin`.
+answers:
+  R0-dev:
+    file: answers-R0-dev-20261222T041555Z.json
+    sha256: fc2b6b7d685c276a2185b148f1723a2c887cb17f5ebaf676274cfb6494ff8473
+  R1-dev:
+    file: answers-R1-dev-20261222T041915Z.json
+    sha256: c4c1ed482c67267b51d3e88f6504e6d4d4059f09f1960427ccde9d31a4031ece
+  R2-dev:
+    file: answers-R2-dev-20261222T042249Z.json
+    sha256: 0c18e2240b5430e2db932148bd9c8cd5bba188bdd365d3d9c928200da51fd913
+  R3-dev:
+    file: answers-R3-dev-20261222T042546Z.json
+    sha256: 53b29f540c3dcf20a5e30ea3d28726f296b7fdf89e8a8954241decd0975929e9
+  R4-dev:
+    file: answers-R4-dev-20261222T044027Z.json
+    sha256: c87ca1e874cb5d63bc9a6a7140ba68c0c8e8f82310a752dc2386094f108d5f43
+  R0-test:
+    file: answers-R0-test-20261222T072903Z.json
+    sha256: d6f3be226e8b61b95f6c43dcbd996cc5bce9e63f367cbf521d0c03c05e4cec90
+  R1-test:
+    file: answers-R1-test-20261222T073036Z.json
+    sha256: 8302689afe6aea9efb4778fe150a6fe5787e67e87285f0dc8a9038ed6117a145
+  R2-test:
+    file: answers-R2-test-20261222T073321Z.json
+    sha256: 376b1f3de9d8ddfa07af144d0fecb8ef5f617055b5ec4cba931c94b472696d04
+  R3-test:
+    file: answers-R3-test-20261222T073550Z.json
+    sha256: d37bf0d2357e26d32a415c763263460bcdba8bad559272ae7f770a2823e08b05
+  R4-test:
+    file: answers-R4-test-20261222T073704Z.json
+    sha256: c1ca4d9a64535d1799aacb8c9f084e442793ce7294af175134f26379c2c06996
+agent_h:
+  file: agent-H-hard-dev-20261222T063439Z.json
+  sha256: 10a5cf2ee566d499165f11900c29e634c640d301241db84b23d65fbbd36e1be1

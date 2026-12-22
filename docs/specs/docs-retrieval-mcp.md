@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is done: variant H was run on the agent's dev questions, and the held-out split of this repository's questions was run once. Phase 7 (a page on the site) is not started** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is done: variant H was run on the agent's dev questions, and the held-out split of this repository's questions was run once. Phase 7 (a page on the site) has started: the export is built ([ADR 0006](../adr/0006-the-site-export-is-built-from-local-runs-and-committed.md)); the page's own spec is in the site repository** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -430,7 +430,7 @@ What this does not show: one client, one machine, Windows. No other client (Clau
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client. **Done**: called from Claude Code (§9, as built) |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits. **Done**: variant H on dev (§8, results), the held-out run (§7, held-out results), the write-up in the README |
-| 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |
+| 7 | A page or section on warehouse.vvizh.com | separate spec in that repo (`docs/specs/retrieval-page.md`). Built here: `export/retrieval.json` and the commands that write it (ADR 0006) |
 
 Each phase updates `CHANGELOG.md` and the roadmap.
 

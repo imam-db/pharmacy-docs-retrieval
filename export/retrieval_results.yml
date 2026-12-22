@@ -1,0 +1,65 @@
+# The retrieval tables, as `python -m doceval.retrieval_eval --details` printed them.
+# That command saves no file. `dev` can be printed again at any time; `test` is the printed output
+# of the one held-out run (2026-12-22T07:27:21Z in doceval/heldout_ledger.json) and cannot be.
+# Per question: the rank of the first gold excerpt, null when it is not in the first ten.
+# Columns: bm25, dense, hybrid, dense with the query prefix, hybrid with the query prefix.
+# The answer runs use bm25, and dense and hybrid with the query prefix.
+
+columns: [R1, R2, R3, R2p, R3p]
+
+dev:
+  questions: 17
+  two_source_questions: 3
+  summary:
+    R1:  { recall_at_1: 0.65, recall_at_3: 0.94, recall_at_5: 0.94, mrr_at_10: 0.78, all_sources_at_5: 1.00 }
+    R2:  { recall_at_1: 0.53, recall_at_3: 0.94, recall_at_5: 1.00, mrr_at_10: 0.72, all_sources_at_5: 0.00 }
+    R3:  { recall_at_1: 0.76, recall_at_3: 0.94, recall_at_5: 1.00, mrr_at_10: 0.87, all_sources_at_5: 0.67 }
+    R2p: { recall_at_1: 0.65, recall_at_3: 0.88, recall_at_5: 1.00, mrr_at_10: 0.79, all_sources_at_5: 0.33 }
+    R3p: { recall_at_1: 0.76, recall_at_3: 0.94, recall_at_5: 1.00, mrr_at_10: 0.87, all_sources_at_5: 1.00 }
+  ranks:
+    dev-01: [1, 1, 1, 1, 1]
+    dev-02: [1, 1, 1, 1, 1]
+    dev-03: [1, 1, 1, 1, 1]
+    dev-04: [1, 1, 1, 1, 1]
+    dev-05: [3, 1, 1, 1, 1]
+    dev-06: [1, 2, 1, 1, 1]
+    dev-07: [1, 1, 1, 1, 1]
+    dev-08: [2, 1, 1, 1, 1]
+    dev-09: [2, 2, 2, 1, 2]
+    dev-10: [2, 2, 1, 2, 1]
+    dev-11: [2, 3, 1, 2, 1]
+    dev-12: [null, 5, 4, 5, 4]
+    dev-13: [1, 3, 2, 4, 2]
+    dev-14: [1, 1, 1, 1, 1]
+    dev-15: [1, 3, 1, 2, 1]
+    dev-16: [1, 2, 2, 2, 2]
+    dev-17: [1, 1, 1, 1, 1]
+
+test:
+  questions: 18
+  two_source_questions: 4
+  summary:
+    R1:  { recall_at_1: 0.50, recall_at_3: 0.78, recall_at_5: 0.83, mrr_at_10: 0.65, all_sources_at_5: 0.50 }
+    R2:  { recall_at_1: 0.50, recall_at_3: 0.78, recall_at_5: 0.89, mrr_at_10: 0.65, all_sources_at_5: 0.75 }
+    R3:  { recall_at_1: 0.72, recall_at_3: 0.89, recall_at_5: 0.89, mrr_at_10: 0.81, all_sources_at_5: 0.75 }
+    R2p: { recall_at_1: 0.61, recall_at_3: 0.83, recall_at_5: 0.83, mrr_at_10: 0.72, all_sources_at_5: 0.75 }
+    R3p: { recall_at_1: 0.67, recall_at_3: 0.89, recall_at_5: 0.89, mrr_at_10: 0.78, all_sources_at_5: 0.75 }
+  ranks:
+    test-01: [5, null, 10, null, 8]
+    test-02: [1, 1, 1, 1, 1]
+    test-03: [1, 1, 1, 1, 1]
+    test-04: [1, 2, 1, 1, 1]
+    test-05: [1, 1, 1, 1, 1]
+    test-06: [1, 1, 1, 1, 1]
+    test-07: [1, 1, 1, 1, 1]
+    test-08: [3, 1, 1, 1, 2]
+    test-09: [1, 1, 1, 1, 1]
+    test-10: [1, 3, 1, 2, 1]
+    test-11: [2, 5, 2, 2, 2]
+    test-12: [3, 2, 1, 2, 1]
+    test-13: [2, 1, 1, 1, 1]
+    test-14: [null, null, null, null, null]
+    test-15: [9, 1, 2, 1, 2]
+    test-16: [2, 2, 1, 3, 1]
+    test-17: [1, 2, 1, 1, 1]
+    test-18: [6, 5, 2, 6, 3]

@@ -13,6 +13,7 @@ Retrieval over the documents of the sibling repo `../pharmacy-warehouse`, ground
 - `uv run python -m docs_mcp --check` — what the MCP server would serve; without `--check` it speaks the protocol on stdout and waits for a client
 - `uv run python -m doceval.agent_eval --variant H|D|F --dry-run` — the agent of project 1 as variant H (plus `search_docs`), D or F on its dev questions; `--dry-run` prints prompt sizes. Without it, it **calls the model and costs money**: ask first
 - `--split test --held-out` on `doceval.retrieval_eval` and `doceval.answer_eval` is the single held-out run (ADR 0005). **Never run it without the owner saying so for that exact variant**, never to try something, and never pass another `--ledger` outside tests
+- `uv run python -m doceval.export_site` — build `export/retrieval.json` for the site from the runs pinned in `export/sources.yml`; works only where `runs/` is. `--check` checks the committed file and needs no runs; `--pin` rewrites `sources.yml` from the newest runs. `uv run python -m docs_mcp.record_session` records `export/mcp_session.json`. Neither calls a model (ADR 0006). Never put the text of a held-out question in `export/notes.yml`
 - `uv run pytest` — unit tests; they build small git repositories in a temporary directory and need only `git`; the embedding model is replaced by `tests/fakes.py` and never loaded
 - `uv run ruff check .` and `uv run ruff format .`
 

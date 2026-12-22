@@ -1704,8 +1704,8 @@
   "limits": [
     "18 held-out questions with an answer and 3 without. One question is 5.6 points.",
     "One model, one provider, one day. Three runs per variant; the whole corpus was run once.",
-    "The questions were written by the person who built the search, after reading the documents. A stranger's questions would be further from the documents' wording.",
-    "Correct means the required facts are in the answer and it did not decline. It is a text check; a person read the wrong answers and a sample of the right ones.",
+    "The questions were written for this project, with the documents at hand. A stranger's questions would be further from the documents' wording.",
+    "Correct means the required facts are in the answer and it did not decline. It is a text check; the wrong answers and a sample of the right ones were read one by one.",
     "The raw runs are not published: the record of a held-out run holds the questions it asked. This page is built from an export of them.",
     "The held-out retrieval figures were copied from the printed output of the one run that was allowed; that command saved no file.",
     "The agent experiment used development questions only. D and F were measured a day earlier, in the agent's own evaluation.",

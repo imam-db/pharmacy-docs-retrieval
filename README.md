@@ -41,7 +41,7 @@ What that says:
 
 What failed, concretely: one question whose right chunk sits at rank 8 to 10, behind the five that are sent; one paraphrase that shares no word with the document and that the embedding model does not bring either; one question that needs two documents and gets one.
 
-Limits: 18 questions, written by the person who built the search, one model, one day; "correct" is a check that the required facts are in the text, read by a person only for the wrong answers and a sample of the right ones. One question is 5.6 points. Full tables, the retrieval metrics and what was not investigated: [spec, held-out results](docs/specs/docs-retrieval-mcp.md#held-out-results-phase-6).
+Limits: 18 questions, written for this project with the documents at hand, one model, one day; "correct" is a check that the required facts are in the text, read one by one only for the wrong answers and a sample of the right ones. One question is 5.6 points. Full tables, the retrieval metrics and what was not investigated: [spec, held-out results](docs/specs/docs-retrieval-mcp.md#held-out-results-phase-6).
 
 ## Does retrieval help the SQL agent? (variant H)
 

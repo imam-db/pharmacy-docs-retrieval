@@ -249,7 +249,8 @@ def test_no_held_out_question_is_quoted_outside_the_question_file():
     root = QUESTIONS_PATH.parent.parent
     held_out = [q.question for q in load_questions("test")]
     for path in root.rglob("*"):
-        skip = {".git", ".venv", "data", "models", "__pycache__", ".pytest_cache", ".ruff_cache"}
+        # `runs` is git-ignored: the record of a held-out run holds the questions it asked, and stays local.
+        skip = {".git", ".venv", "data", "models", "runs", "__pycache__", ".pytest_cache", ".ruff_cache"}
         if not path.is_file() or skip & set(path.relative_to(root).parts) or path == QUESTIONS_PATH:
             continue
         if path.suffix not in {".md", ".py", ".yml", ".yaml", ".toml", ".txt", ".json"}:

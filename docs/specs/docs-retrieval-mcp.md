@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is half done: variant H was run on the agent's dev questions; the held-out run of this repository's questions is not made yet** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code. Phase 6 is done: variant H was run on the agent's dev questions, and the held-out split of this repository's questions was run once. Phase 7 (a page on the site) is not started** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -244,6 +244,48 @@ Three runs per variant at temperature 0, and the limits stated with the results:
 - BM25 is a strong baseline here: the documents and the questions share exact names (`fct_stock_daily`, `valid_to`), which is what it is good at. The embeddings alone never found both sources of a two-source question in the top five without the prefix.
 - **The query prefix is now the default.** With it the hybrid is the same on every single-source measure and finds both sources for all three two-source questions instead of two. That is one question, so the decision rests on the model authors' advice not being contradicted. It applies to questions only, so changing it needs no rebuilt index.
 
+### Held-out results (phase 6)
+
+Run once on 2026-12-22 at commit `1640ee6`, with `deepseek-v4.1-flash-1017`, the prompt, the reader and k = 5 exactly as they stood after the dev runs. The 21 held-out questions: 18 with an answer, 3 without. Each run is one entry in `doceval/heldout_ledger.json` ([ADR 0005](../adr/0005-the-held-out-split-is-run-once-and-recorded.md)). Nothing was changed and run again; scoring the saved answers again with the current rules changes none of them.
+
+**Retrieval** (18 questions with gold chunks), with the dev numbers next to them:
+
+| Method | recall@1 | recall@3 | recall@5 | MRR@10 | all sources@5 | recall@5 on dev |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 bm25 | 0.50 | 0.78 | 0.83 | 0.65 | 0.50 (4 q) | 0.94 |
+| R2 dense | 0.50 | 0.78 | 0.89 | 0.65 | 0.75 (4 q) | 1.00 |
+| R3 hybrid | 0.72 | 0.89 | 0.89 | 0.81 | 0.75 (4 q) | 1.00 |
+| R2 dense, query prefix | 0.61 | 0.83 | 0.83 | 0.72 | 0.75 (4 q) | 1.00 |
+| R3 hybrid, query prefix (what the answers use) | 0.67 | 0.89 | 0.89 | 0.78 | 0.75 (4 q) | 1.00 |
+
+**Answers**, three runs each (R4 one run), with the dev numbers next to them:
+
+| Variant | Correct | Per run | Cites gold | Wrongly declined | Declined, no answer | Invented ids | Input tokens per call | Correct on dev |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R0 no documents | 0% | 0, 0, 0 of 18 | 0% | 98% | 100% | 0 | 88 | 0% |
+| R1 BM25 | 83% | 15, 15, 15 | 83% | 17% | 89% | 0 | 1,602 | 94% |
+| R2 embeddings | 83% | 15, 15, 15 | 83% | 13% | 89% | 0 | 1,593 | 90% |
+| R3 hybrid | 83% | 15, 15, 15 | 89% | 9% | 100% | 0 | 1,511 | 100% |
+| R4 whole corpus | 100% | 18 of 18 | 100% | 0% | 100% | 1 | 64,328 | 100% |
+
+The five answer runs took 1.67 million tokens and cost 0.046 at the configured prices, most of it cached input.
+
+**What the held-out run shows.**
+
+- **The dev numbers were optimistic, as §6 said they would be.** Hybrid search went from 100% to 83%, and from recall@5 of 1.00 to 0.89. Two of 18 questions is the whole difference in retrieval; on a set this small that is the size of the effect and of the noise at once.
+- **Hybrid search did not beat BM25 or embeddings on answers**: all three are 15 of 18 in every run. They fail different questions, though. Hybrid's advantage on dev (one question) did not carry over. Its better ranking (recall@1 of 0.67 to 0.72 against 0.50) is real and did not matter with five excerpts.
+- **Every wrong answer of R1 to R3 is a retrieval miss, again.** The three questions R3 loses in all three runs: the gold chunk is at rank 8 to 10, behind the five that are sent; the gold chunk is found by no method at all (a paraphrase with no word in common and an embedding that does not bring it either); and one of two needed sources is missing. In the first two the model said the excerpts do not cover it. In the third it answered the half it had and said the other half was not given. It never made an answer up.
+- **The whole corpus in the prompt answered all 18**, the three above included. On this corpus retrieval is not only no more accurate than sending everything, as on dev: on held-out questions it is less accurate. What it buys is 40 times less input.
+- **Refusing when there is no answer held, with two exceptions in 30 calls.** One (R2, one run of three) is a real miss: the model answered from nearby material instead of declining. The other (R1, one run) is the scoring rule, not the model: it declined, but put the fixed line after an opening sentence and not first, and the reader looks at the first line only. Read by a person, R1 declined 9 of 9. The rule was not changed after the fact; both readings are given here.
+- **One invented id in R4** is the model correcting itself inside the sources line ("…? no — …"). The corrected id is real.
+
+**Limits.**
+
+- 18 questions with an answer, one model, one day. One question is 5.6 points.
+- The questions were written by the same author who built the search and after reading the documents, so they are closer to the documents' wording than a stranger's questions would be. The one paraphrase no method finds suggests real users would see more misses, not fewer.
+- "Correct" is a text match on required facts, read by a person only for the answers scored wrong and a sample of those scored right on dev.
+- Output tokens per call are about a third of the dev runs of the same morning (about 70 against about 200) with the same prompt and model name. The answers read the same; the cause is not known and was not investigated.
+
 ## 8. The experiment that connects to project 1
 
 Project 1's best variant put the documentation of all 12 tables in the prompt. One more variant asks whether retrieval can replace that:
@@ -387,7 +429,7 @@ What this does not show: one client, one machine, Windows. No other client (Clau
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
 | 5 | MCP server and its tests; one real client | every tool was called from a real client. **Done**: called from Claude Code (§9, as built) |
-| 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits. **Variant H run on dev (32 of 42, below F and D); the held-out run is not made yet** (§8, results) |
+| 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits. **Done**: variant H on dev (§8, results), the held-out run (§7, held-out results), the write-up in the README |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |
 
 Each phase updates `CHANGELOG.md` and the roadmap.

@@ -1,0 +1,42 @@
+[
+  {
+    "what": "retrieval",
+    "at": "2026-12-22T07:27:21Z",
+    "methods": "R1 bm25, R2 dense, R3 hybrid, R2 dense, query prefix, R3 hybrid, query prefix"
+  },
+  {
+    "what": "answers R0",
+    "at": "2026-12-22T07:27:53Z",
+    "model": "deepseek-v4.1-flash-1017",
+    "runs": "3",
+    "k": "5"
+  },
+  {
+    "what": "answers R1",
+    "at": "2026-12-22T07:29:05Z",
+    "model": "deepseek-v4.1-flash-1017",
+    "runs": "3",
+    "k": "5"
+  },
+  {
+    "what": "answers R2",
+    "at": "2026-12-22T07:30:41Z",
+    "model": "deepseek-v4.1-flash-1017",
+    "runs": "3",
+    "k": "5"
+  },
+  {
+    "what": "answers R3",
+    "at": "2026-12-22T07:33:29Z",
+    "model": "deepseek-v4.1-flash-1017",
+    "runs": "3",
+    "k": "5"
+  },
+  {
+    "what": "answers R4",
+    "at": "2026-12-22T07:36:20Z",
+    "model": "deepseek-v4.1-flash-1017",
+    "runs": "1",
+    "k": "5"
+  }
+]

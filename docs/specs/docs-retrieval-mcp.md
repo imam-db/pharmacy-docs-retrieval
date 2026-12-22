@@ -1,6 +1,6 @@
 # Spec: Retrieval over the warehouse documents, and an MCP server
 
-Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5: the MCP server is built and every tool was called over real stdio by the SDK's own client; no client written by someone else has connected yet** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
+Status: **Draft, not reviewed. Phases 1 to 3 are built (corpus, chunker, index; the three search methods and the retrieval metrics; the question set). Phase 4 is done: variants R0 to R4 were run on the dev questions (R4 once, the others three times). Phase 5 is done: the MCP server is built and every tool was called from Claude Code** · Created: 2026-12-22 · Related: [ADR 0001](../adr/0001-a-separate-repository.md); in pharmacy-sql-agent, [its spec](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/specs/text-to-sql-agent.md) and [its ADR 0003](https://github.com/imam-db/pharmacy-sql-agent/blob/main/docs/adr/0003-provider-neutral-llm-interface.md)
 
 This is project 2 of three. Project 1 (the text-to-SQL agent, in [pharmacy-sql-agent](https://github.com/imam-db/pharmacy-sql-agent)) answers questions about the *data*. This one answers questions about *how the warehouse is built and why*, from its documents, and then offers both abilities to any MCP client.
 
@@ -297,7 +297,21 @@ A server over **stdio**, started by the client as a local process. No network tr
 | `run_sql` on `raw.sale` | error: only the marts schema may be queried |
 | `read_chunk` with a path to an `.env` file | error: no excerpt has that id |
 
-**Not done.** The done criterion says a real client. The client above speaks the real protocol from another process, but it comes from the same SDK as the server, so it cannot show a disagreement between the SDK and other clients. A client written by someone else (Claude Code or Claude Desktop) has not connected yet; that needs a change to the owner's own client configuration.
+**Called from a client written elsewhere: Claude Code** (CLI version 2.1.334 on the laptop; the session ran in the desktop app, whose bundled version may differ), on 2026-12-22. The server was registered through `.mcp.json` and approved by the owner; the session called the tools as its own MCP tools, not through a script.
+
+| Call | Came back |
+| --- | --- |
+| `search_docs`, "Below how many days of remaining shelf life is a batch flagged as short-dated?", k = 3 | 3 excerpts by hybrid search, all three naming the 210-day limit: `_dimensions.yml#dim_batch` (lines 128-146), `dim_batch.sql` (1-32), `analysis/README.md#2-expiry-losses-per-supplier` (35-39) |
+| `read_chunk` on the first id | the chunk; previous `…#dim_supplier`, next `…#dim_date` |
+| `list_tables` | 12 tables |
+| `describe_table`, `dim_member` | its columns, among them `member_key`, `member_tier`, `valid_from`, `is_current` |
+| `run_sql`, a count of branches | 9 |
+| `run_sql` on `raw.sale` | error: only the marts schema may be queried |
+| `read_chunk` with a path to an `.env` file | error: no excerpt has that id |
+
+All seven came back as expected. One thing the SDK's client did not show: at the start of the session the server was still connecting (it loads the embedding model first, about 5 seconds), and the session's first look for the tools found none; the second found all five. A client that looks once and gives up would miss them.
+
+What this does not show: one client, one machine, Windows. No other client (Claude Desktop, an editor) was tried.
 
 ## 10. Testing
 
@@ -318,7 +332,7 @@ A server over **stdio**, started by the client as a local process. No network tr
 | 2 | BM25, embeddings, fusion, retrieval metrics | the dev retrieval table for R1 to R3 exists. **Done**, on 14 seed questions (§5, as built) |
 | 3 | Question set with gold chunks, dev and held-out | every question has verified gold chunks; unanswerable ones were checked by search. **Done**: 42 questions (§7, as built) |
 | 4 | Answering, answer metrics, variants R0 to R4 on dev | the dev table exists with tokens and cost. **Done** (§6, results on dev) |
-| 5 | MCP server and its tests; one real client | every tool was called from a real client. **Built and called over stdio by the SDK's client; a client written elsewhere has not connected yet** (§9, as built) |
+| 5 | MCP server and its tests; one real client | every tool was called from a real client. **Done**: called from Claude Code (§9, as built) |
 | 6 | Variant H (§8); held-out run; write-up | README section with results, failures and limits |
 | 7 | A page or section on warehouse.vvizh.com | separate spec in that repo, after phase 6 |
 

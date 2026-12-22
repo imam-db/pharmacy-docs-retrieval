@@ -34,4 +34,4 @@ prints what would be served and exits. Claude Code reads `.mcp.json` in this fol
 uv run --directory /path/to/pharmacy-docs-retrieval python -m docs_mcp
 ```
 
-Every tool was called over real stdio, in the tests and by hand on the real index ([spec §9](docs/specs/docs-retrieval-mcp.md)). So far only by the client of the same SDK the server is built on; a client written elsewhere has not been connected yet.
+Every tool was called over real stdio, in the tests and by hand on the real index ([spec §9](docs/specs/docs-retrieval-mcp.md)). It was also called from Claude Code, a client written elsewhere: all five tools answered, a query on a schema outside `marts` and a path given as a chunk id were refused. The server takes about 5 seconds to start, because it loads the embedding model first.
